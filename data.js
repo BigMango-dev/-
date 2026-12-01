@@ -47,7 +47,7 @@ const REALMS = [
 const PHYSIQUES = [
   {
     id: 'ph_heart', name: '七窍玲珑心', icon: '💠', tierTag: '绝世灵体',
-    baseKarma: 4, baseJade: 80,
+    baseKarma: 7, baseJade: 110,
     stoneBonus: 1.20, jadeBonus: 1.50, karmaBonus: 0.30, qiBonus: 0.55,
     realmGrowth: 1.12, luckBase: 0.25, luckPerRealm: 0.06,
     btBase: 0.005,
@@ -56,7 +56,7 @@ const PHYSIQUES = [
   },
   {
     id: 'ph_blood', name: '血域魔体', icon: '🩸', tierTag: '太古魔体',
-    baseKarma: 6, baseJade: 120,
+    baseKarma: 10, baseJade: 160,
     stoneBonus: 2.20, jadeBonus: 0.80, karmaBonus: 0.35, qiBonus: 0.75,
     realmGrowth: 1.13, critPerRealm: 0.004, critCap: 0.12,
     btBase: 0.005,
@@ -65,7 +65,7 @@ const PHYSIQUES = [
   },
   {
     id: 'ph_bone', name: '至尊骨', icon: '🦴', tierTag: '天生至尊',
-    baseKarma: 9, baseJade: 180,
+    baseKarma: 15, baseJade: 240,
     stoneBonus: 2.00, jadeBonus: 1.40, karmaBonus: 0.45, qiBonus: 0.90,
     realmGrowth: 1.14,
     btBase: 0.008,
@@ -74,7 +74,7 @@ const PHYSIQUES = [
   },
   {
     id: 'ph_eye', name: '重瞳', icon: '👁️', tierTag: '无敌重瞳',
-    baseKarma: 13, baseJade: 240,
+    baseKarma: 22, baseJade: 320,
     stoneBonus: 2.10, jadeBonus: 2.40, karmaBonus: 0.55, qiBonus: 1.05,
     realmGrowth: 1.15, luckBase: 0.35, luckPerRealm: 0.08,
     btBase: 0.008,
@@ -83,7 +83,7 @@ const PHYSIQUES = [
   },
   {
     id: 'ph_dao', name: '先天道胎', icon: '☯️', tierTag: '近道圣躯',
-    baseKarma: 18, baseJade: 320,
+    baseKarma: 30, baseJade: 420,
     stoneBonus: 2.60, jadeBonus: 1.80, karmaBonus: 0.65, qiBonus: 1.40,
     realmGrowth: 1.16, btBase: 0.012, cdCut: 0.20,
     desc: '先天近道之躯，天然契合天地法则！加成随大境界自动变强（每大境 ×1.16），永久缩减调息 -0.20s，破境成功率 +1.2%！',
@@ -91,7 +91,7 @@ const PHYSIQUES = [
   },
   {
     id: 'ph_ancient', name: '荒古圣体', icon: '⚜️', tierTag: '万古圣体',
-    baseKarma: 25, baseJade: 450,
+    baseKarma: 42, baseJade: 600,
     stoneBonus: 4.20, jadeBonus: 1.80, karmaBonus: 0.80, qiBonus: 1.50,
     realmGrowth: 1.18,
     btBase: 0.012,
@@ -102,7 +102,7 @@ const PHYSIQUES = [
   {
     id: 'ph_eternal', name: '永恒仙体', icon: '🌟', tierTag: '至高仙体 · 阶一',
     isSupreme: true, reqPrestige: 10,
-    fixedKarma: 18000, baseKarma: 35, baseJade: 650,
+    fixedKarma: 30000, baseKarma: 55, baseJade: 850,
     stoneBonus: 60.00, jadeBonus: 45.00, karmaBonus: 2.50, qiBonus: 35.00,
     realmGrowth: 1.25,
     qiMultBase: 6.0, qiMultGrowth: 1.24,
@@ -118,7 +118,7 @@ const PHYSIQUES = [
   {
     id: 'ph_chaos', name: '混沌神体', icon: '🌌', tierTag: '太初神体 · 阶二',
     isSupreme: true, reqPrestige: 20,
-    fixedKarma: 220000, baseKarma: 55, baseJade: 950,
+    fixedKarma: 380000, baseKarma: 85, baseJade: 1250,
     stoneBonus: 180.00, jadeBonus: 110.00, karmaBonus: 4.50, qiBonus: 100.00,
     realmGrowth: 1.30,
     qiMultBase: 12.0, qiMultGrowth: 1.30,
@@ -135,7 +135,7 @@ const PHYSIQUES = [
   {
     id: 'ph_hongmeng', name: '鸿蒙至尊体', icon: '👑', tierTag: '万界第一 · 终极',
     isSupreme: true, reqPrestige: 30,
-    fixedKarma: 3500000, baseKarma: 95, baseJade: 1500,
+    fixedKarma: 6000000, baseKarma: 140, baseJade: 2000,
     stoneBonus: 500.00, jadeBonus: 260.00, karmaBonus: 8.00, qiBonus: 300.00,
     realmGrowth: 1.36,
     qiMultBase: 28.0, qiMultGrowth: 1.36,
