@@ -456,7 +456,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
   const isThunderTrib = isNextMajor && targetRealmIdx >= 4;
   const tribName = isThunderTrib ? getTribulationName(targetRealmIdx) : null;
 
-  const finalizeBreakthrough = (bonusChance = 0) => {
+  const finalizeBreakthrough = (bonusChance = 0, fromPopout = false) => {
     const chance = Math.min(1.0, baseChance + bonusChance);
     const bonusTag = bonusChance > 0 ? `（含狂点抗劫 +${(bonusChance * 100).toFixed(1)}%）` : '';
 
@@ -475,27 +475,30 @@ function attemptBreakthrough(isAuto = false, silent = false) {
         }
       }
 
+      const streakNow = state.tribFailStreak || 0;
+      const rescueHint = isThunderTrib
+        ? (streakNow >= 3
+            ? `🔥 已连续 ${streakNow} 次渡劫失败！下次蓄满修为点击「逆天抗劫」，将开启 10 秒狂点抗衡天雷（最高 +25% 成功率）！`
+            : `九霄神雷轰落，肉身与元神受创！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`)
+        : '大道无情，境界壁垒坚如磐石！唯有觉醒「🧬 逆天体质」方可提升破境成功率！';
+      const failRewards = [
+        `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
+        `本次渡劫率：${(chance * 100).toFixed(1)}%${bonusTag}`,
+        ...(isThunderTrib ? [`连续失败：${streakNow}/3`] : [])
+      ];
+
       if (!silent) {
-        const streakNow = state.tribFailStreak || 0;
-        if (!isAuto) {
+        if (!isAuto && !fromPopout) {
           playBreakthroughSound('fail');
-          const rescueHint = isThunderTrib
-            ? (streakNow >= 3
-                ? `🔥 已连续 ${streakNow} 次渡劫失败！下次蓄满修为点击「逆天抗劫」，将开启 10 秒狂点抗衡天雷（最高 +25% 成功率）！`
-                : `九霄神雷轰落，肉身与元神受创！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`)
-            : '大道无情，境界壁垒坚如磐石！唯有觉醒「🧬 逆天体质」方可提升破境成功率！';
           showBreakthroughAnimation({
             type: 'fail',
             kicker: isThunderTrib ? `🌩️ 天劫降临 · 「${tribName}」渡劫失败 (${streakNow}/3)` : (state.realmIdx >= 9 ? '九霄仙劫反噬 · 破境受阻' : '心魔扰动 · 冲击瓶颈失败'),
             icon: '🌩️',
             title: isThunderTrib ? `未渡过「${tribName}」` : '破境失败 · 灵气溃散',
             subtitle: rescueHint,
-            rewards: [
-              `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
-              `本次渡劫率：${(chance * 100).toFixed(1)}%${bonusTag}`
-            ]
+            rewards: failRewards
           });
-        } else {
+        } else if (isAuto) {
           showToast(isThunderTrib
             ? `🌩️ 自动渡「${tribName}」失败 (${streakNow}/3)，灵气溃散 -${fmt(lostQi)}`
             : `🌩️ 自动冲关失败（成功率 ${(chance * 100).toFixed(1)}%），灵气溃散 -${fmt(lostQi)}`, 'rose');
@@ -513,7 +516,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
       } else {
         hudDirty = true;
       }
-      return false;
+      return fromPopout ? { success: false, subtitle: rescueHint, rewards: failRewards } : false;
     }
 
     // 破境 / 渡雷劫成功！
@@ -580,7 +583,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
         rewards.push(`♾️ 无尽升阶 · 第 ${r.ascStep} 阶`);
       }
 
-      if (!isAuto || isMajor) {
+      if ((!isAuto || isMajor) && !fromPopout) {
         playBreakthroughSound(isMajor ? 'major' : 'minor');
         showBreakthroughAnimation({
           type: isMajor ? 'major' : 'minor',
@@ -593,7 +596,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
           subtitle: r.desc,
           rewards
         });
-      } else {
+      } else if (!fromPopout) {
         showToast(`⚡ 自动破境成功：${fullRealmName} (+${fmt(jadeReward)}💎)`, 'amber');
       }
 
@@ -607,6 +610,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
       hudDirty = true;
       flushHUD();
       renderActiveTab();
+      if (fromPopout) return { success: true, newRealmTitle: fullRealmName, subtitle: r.desc, rewards };
     } else {
       hudDirty = true;
     }
@@ -622,7 +626,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
       isAscend: false,
       onResolve: (bonusChance) => {
         tribulationInProgress = false;
-        finalizeBreakthrough(bonusChance);
+        return finalizeBreakthrough(bonusChance, true);
       }
     });
     return true;
@@ -643,7 +647,7 @@ function attemptAscension(isAuto = false, silent = false) {
   const baseChance = getBreakthroughChance();
   const tribName = getTribulationName(stage.toRealmIdx);
 
-  const finalizeAscension = (bonusChance = 0) => {
+  const finalizeAscension = (bonusChance = 0, fromPopout = false) => {
     const chance = Math.min(1.0, baseChance + bonusChance);
     const bonusTag = bonusChance > 0 ? `（含狂点抗劫 +${(bonusChance * 100).toFixed(1)}%）` : '';
 
@@ -658,25 +662,27 @@ function attemptAscension(isAuto = false, silent = false) {
         showToast('🔥 已连续3次飞升渡劫失败！已暂停自动破境，请点击「逆天抗劫飞升」开启10秒狂点助威！', 'amber');
       }
 
+      const streakNow = state.tribFailStreak || 0;
+      const rescueHint = streakNow >= 3
+        ? `🔥 已连续 ${streakNow} 次飞升渡劫失败！下次蓄满修为点击「逆天抗劫飞升」，将开启 10 秒狂点抗衡天雷（最高 +25% 成功率）！`
+        : `天地法则威压无情，未能冲破界域壁垒！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`;
+      const failRewards = [
+        `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
+        `本次渡劫率：${(chance * 100).toFixed(1)}%${bonusTag}`,
+        `连续失败：${streakNow}/3`
+      ];
       if (!silent) {
-        const streakNow = state.tribFailStreak || 0;
-        if (!isAuto) {
+        if (!isAuto && !fromPopout) {
           playBreakthroughSound('fail');
-          const rescueHint = streakNow >= 3
-            ? `🔥 已连续 ${streakNow} 次飞升渡劫失败！下次蓄满修为点击「逆天抗劫飞升」，将开启 10 秒狂点抗衡天雷（最高 +25% 成功率）！`
-            : `天地法则威压无情，未能冲破界域壁垒！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`;
           showBreakthroughAnimation({
             type: 'fail',
             kicker: `🌩️ ${stage.btnLabel}受阻 · 「${tribName}」 (${streakNow}/3)`,
             icon: '🌩️',
             title: `${stage.btnLabel}失败 · 灵气溃散`,
             subtitle: rescueHint,
-            rewards: [
-              `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
-              `本次渡劫率：${(chance * 100).toFixed(1)}%${bonusTag}`
-            ]
+            rewards: failRewards
           });
-        } else {
+        } else if (isAuto) {
           showToast(`🌩️ 自动渡「${tribName}」失败 (${streakNow}/3)，灵气溃散 -${fmt(lostQi)}`, 'rose');
         }
         addLog(`🌩️ <span class="feed-strong">${isAuto ? '[自动] ' : ''}渡「${tribName}」失败</span>（成功率 ${(chance * 100).toFixed(1)}%${bonusTag}）：灵气溃散 <span class="feed-amber">-${fmt(lostQi)}</span>！`, 'break');
@@ -687,7 +693,7 @@ function attemptAscension(isAuto = false, silent = false) {
       } else {
         hudDirty = true;
       }
-      return false;
+      return fromPopout ? { success: false, subtitle: rescueHint, rewards: failRewards } : false;
     }
 
     // 飞升成功！
@@ -737,17 +743,19 @@ function attemptAscension(isAuto = false, silent = false) {
       rewards.push(`永久 ${stage.qiMult}x 修为 / ${stage.stoneMult}x 灵石`);
       rewards.push(`⏳ 新境威压 · 吐纳重置为 ${getCooldownSeconds().toFixed(2)}s`);
 
-      showBreakthroughAnimation({
-        type: 'ascend',
-        kicker: `🌩️ 成功渡过「${tribName}」 · ${stage.eventTitle}`,
-        icon: stage.icon,
-        customSvg: typeof getCultivatorAvatarSVG === 'function' ? getCultivatorAvatarSVG(stage.toRealmIdx, 108, 0) : null,
-        title: stage.title,
-        subtitle: stage.subtitle,
-        rewards
-      });
-
       const newRealmName = getRealmByIdx(stage.toRealmIdx).name;
+      if (!fromPopout) {
+        showBreakthroughAnimation({
+          type: 'ascend',
+          kicker: `🌩️ 成功渡过「${tribName}」 · ${stage.eventTitle}`,
+          icon: stage.icon,
+          customSvg: typeof getCultivatorAvatarSVG === 'function' ? getCultivatorAvatarSVG(stage.toRealmIdx, 108, 0) : null,
+          title: stage.title,
+          subtitle: stage.subtitle,
+          rewards
+        });
+      }
+
       addLog(
         `${stage.icon} <span class="feed-fuchsia">${isAuto ? '[自动] ' : ''}${stage.title}！</span>成功渡过「${tribName}」${bonusTag}踏入 <span class="feed-strong">${newRealmName} · 初期</span>，触发特别异象 <span class="feed-amber">「${stage.eventTitle}」</span>：获 +${fmt(jadeReward)} 仙玉、+${stage.chestReward} 秘宝与 ${Math.round(stage.buffSec / 60)} 分钟修为狂飙！`,
         'major'
@@ -756,6 +764,7 @@ function attemptAscension(isAuto = false, silent = false) {
       hudDirty = true;
       flushHUD();
       renderActiveTab();
+      if (fromPopout) return { success: true, newRealmTitle: `${stage.title}（${newRealmName} · 初期）`, subtitle: stage.subtitle, rewards };
     } else {
       hudDirty = true;
     }
@@ -770,7 +779,7 @@ function attemptAscension(isAuto = false, silent = false) {
       isAscend: true,
       onResolve: (bonusChance) => {
         tribulationInProgress = false;
-        finalizeAscension(bonusChance);
+        return finalizeAscension(bonusChance, true);
       }
     });
     return true;
