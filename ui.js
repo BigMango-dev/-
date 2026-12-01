@@ -1093,15 +1093,183 @@ function showPhysiqueAwakeningAnimation(ph, isReplay = false) {
 
 document.getElementById('physique-awakening-overlay')?.addEventListener('click', stopPhysiqueAwakeningAnim);
 
-// ==================== ⚡ 天机异动全屏 Pop-Out 弹窗 & 限时状态胶囊渲染 ====================
+// ==================== ⚡ 天机异动全屏 Pop-Out 弹窗 & 增减结算动画 ====================
+let evResultCloseTimer = null;
+
+function clearRandomEventResultTimer() {
+  if (evResultCloseTimer) {
+    clearTimeout(evResultCloseTimer);
+    evResultCloseTimer = null;
+  }
+}
+
+function pulseHudElement(el, isLoss) {
+  if (!el) return;
+  const cls = isLoss ? 'hud-delta-loss' : 'hud-delta-gain';
+  el.classList.remove('hud-delta-gain', 'hud-delta-loss');
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 1000);
+}
+
+function triggerHudDeltaEffects(changes = []) {
+  for (const ch of changes) {
+    const isLoss = ch.type === 'loss' || ch.type === 'debuff';
+    if (ch.hudTarget === 'stones' && DOM.stones) pulseHudElement(DOM.stones.parentElement, isLoss);
+    else if (ch.hudTarget === 'jade' && DOM.jade) pulseHudElement(DOM.jade.parentElement, isLoss);
+    else if (ch.hudTarget === 'qi' && DOM.qiBarMain) pulseHudElement(DOM.qiBarMain.parentElement, isLoss);
+    else if (ch.hudTarget === 'chests' && DOM.chestCnt) pulseHudElement(DOM.chestCnt.closest('button') || DOM.chestCnt, isLoss);
+    else if (ch.hudTarget === 'pills' && DOM.pillShort) pulseHudElement(DOM.pillShort.closest('button') || DOM.pillShort, isLoss);
+    else if (ch.hudTarget === 'buffs' && DOM.activeBuffsBar) pulseHudElement(DOM.activeBuffsBar, isLoss);
+  }
+}
+
+function spawnEventFloatingDeltas(changes = []) {
+  const layer = document.getElementById('event-delta-layer');
+  if (!layer || !changes.length) return;
+  changes.forEach((ch, idx) => {
+    const isLoss = ch.type === 'loss' || ch.type === 'debuff';
+    const isBuff = ch.type === 'buff';
+    const chip = document.createElement('div');
+    chip.className = `ev-float-chip px-4 py-2 rounded-2xl border shadow-2xl font-black text-sm sm:text-base flex items-center gap-2 ${
+      isLoss
+        ? 'bg-rose-950/95 border-rose-400/80 text-rose-100 shadow-[0_0_24px_rgba(244,63,94,0.55)]'
+        : isBuff
+          ? 'bg-fuchsia-950/95 border-fuchsia-400/80 text-fuchsia-100 shadow-[0_0_24px_rgba(217,70,239,0.55)]'
+          : 'bg-emerald-950/95 border-emerald-400/80 text-emerald-100 shadow-[0_0_24px_rgba(52,211,153,0.55)]'
+    }`;
+    chip.style.setProperty('--d', `${idx * 0.12}s`);
+    chip.innerHTML = `<span class="text-lg">${ch.icon}</span><span>${ch.label}</span><span class="font-mono ${isLoss ? 'text-rose-300' : isBuff ? 'text-amber-300' : 'text-amber-300'}">${ch.amountText}</span>`;
+    layer.appendChild(chip);
+    setTimeout(() => chip.remove(), 2750 + idx * 120);
+  });
+}
+
+function closeRandomEventOverlay() {
+  clearRandomEventResultTimer();
+  const overlay = DOM.randomEventOverlay || document.getElementById('random-event-overlay');
+  if (overlay) {
+    overlay.classList.add('hidden');
+    overlay.classList.remove('bt-anim-active');
+    overlay.onclick = null;
+  }
+}
+
+function showRandomEventResult({ icon, title, subtitle, outcomeTone = 'good', changes = [], isTimeout = false }) {
+  // 1. 无论手动还是超时自动应对，均触发顶部 HUD 闪烁与巨型增减飘字
+  triggerHudDeltaEffects(changes);
+  spawnEventFloatingDeltas(changes);
+
+  // 超时自动应对时关闭弹窗不打扰挂机，仅保留上方飘字与日志
+  if (isTimeout) {
+    closeRandomEventOverlay();
+    return;
+  }
+
+  const overlay = DOM.randomEventOverlay || document.getElementById('random-event-overlay');
+  if (!overlay) return;
+  clearRandomEventResultTimer();
+
+  const isBad = outcomeTone === 'bad';
+  const isTrade = outcomeTone === 'trade';
+  const aurora = document.getElementById('ev-aurora');
+  const card = document.getElementById('ev-card');
+  const badge = document.getElementById('ev-badge');
+  const secEl = document.getElementById('ev-countdown-sec');
+  const barEl = document.getElementById('ev-countdown-bar');
+  const iconEl = document.getElementById('ev-icon');
+  const titleEl = document.getElementById('ev-title');
+  const descEl = document.getElementById('ev-desc');
+  const choicesEl = document.getElementById('ev-choices');
+
+  if (typeof playBreakthroughSound === 'function') {
+    playBreakthroughSound(isBad ? 'fail' : 'minor');
+  }
+
+  if (aurora) {
+    aurora.style.background = isBad
+      ? 'radial-gradient(circle, rgba(244,63,94,0.52), rgba(136,19,55,0.28), #07040a 76%)'
+      : isTrade
+        ? 'radial-gradient(circle, rgba(251,191,36,0.45), rgba(45,212,191,0.28), #050a14 76%)'
+        : 'radial-gradient(circle, rgba(52,211,153,0.48), rgba(251,191,36,0.26), #041010 76%)';
+  }
+  if (card) {
+    card.className = isBad
+      ? 'relative z-10 max-w-lg w-full text-center space-y-4 px-6 py-7 rounded-3xl border border-rose-400/90 bg-gradient-to-b from-rose-950/95 via-xian-900/95 to-black/95 shadow-[0_0_85px_rgba(244,63,94,0.65)] pa-card-shake cursor-pointer'
+      : 'relative z-10 max-w-lg w-full text-center space-y-4 px-6 py-7 rounded-3xl border border-emerald-300/90 bg-gradient-to-b from-emerald-950/95 via-xian-900/95 to-xian-950/95 shadow-[0_0_85px_rgba(52,211,153,0.55)] cursor-pointer';
+  }
+  if (badge) {
+    badge.className = isBad
+      ? 'inline-block px-3.5 py-1 rounded-full text-[11px] font-black tracking-[0.22em] uppercase border bg-rose-500/30 border-rose-300/80 text-rose-100'
+      : 'inline-block px-3.5 py-1 rounded-full text-[11px] font-black tracking-[0.22em] uppercase border bg-emerald-500/30 border-emerald-300/80 text-emerald-100';
+    badge.textContent = isBad ? '⚠️ 劫难结算 · 资源变动' : '✨ 机缘结算 · 收获明细';
+  }
+  if (secEl) {
+    secEl.textContent = '点击任意处继续';
+    secEl.className = 'px-3 py-1 rounded-full bg-black/50 border border-white/15 text-xs font-bold text-slate-200';
+  }
+  if (barEl) {
+    barEl.className = `cd-gpu-bar h-full w-full ${isBad ? 'bg-gradient-to-r from-rose-500 to-amber-400' : 'bg-gradient-to-r from-emerald-400 to-amber-300'}`;
+    barEl.style.transform = 'scaleX(1)';
+  }
+  if (iconEl) iconEl.textContent = icon;
+  if (titleEl) titleEl.textContent = title;
+  if (descEl) descEl.textContent = subtitle;
+
+  if (choicesEl) {
+    const itemsHtml = changes.map((ch, idx) => {
+      const isLoss = ch.type === 'loss' || ch.type === 'debuff';
+      const isBuff = ch.type === 'buff';
+      const boxCls = isLoss
+        ? 'bg-rose-500/20 border-rose-400/70 text-rose-100'
+        : isBuff
+          ? 'bg-fuchsia-500/20 border-fuchsia-400/70 text-fuchsia-100'
+          : 'bg-emerald-500/20 border-emerald-400/70 text-emerald-100';
+      const valCls = isLoss ? 'text-rose-300' : isBuff ? 'text-fuchsia-200' : 'text-amber-300';
+      const tagText = isLoss ? '扣除 / 负面' : isBuff ? '增益状态' : '获得 / 增加';
+      return `
+        <div class="ev-result-chip p-3 rounded-2xl border ${boxCls} flex items-center justify-between gap-3" style="--d:${idx * 0.12}s;">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-2xl shrink-0">${ch.icon}</span>
+            <div class="text-left min-w-0">
+              <div class="text-[10px] font-bold uppercase tracking-wider opacity-75">${tagText}</div>
+              <div class="font-black text-sm truncate">${ch.label}</div>
+            </div>
+          </div>
+          <div class="font-mono font-black text-base sm:text-lg ${valCls} shrink-0">${ch.amountText}</div>
+        </div>
+      `;
+    }).join('');
+    choicesEl.className = 'flex flex-col gap-2.5 pt-2';
+    choicesEl.innerHTML = itemsHtml + `
+      <button id="btn-ev-result-ok" class="mt-1 w-full py-2.5 px-4 rounded-xl font-black text-xs sm:text-sm bg-white/15 hover:bg-white/25 border border-white/25 text-white transition active:scale-[0.98]">
+        确认并继续修行
+      </button>
+    `;
+  }
+
+  overlay.classList.remove('hidden', 'bt-anim-active');
+  void overlay.offsetWidth;
+  overlay.classList.add('bt-anim-active');
+  overlay.onclick = closeRandomEventOverlay;
+
+  evResultCloseTimer = setTimeout(closeRandomEventOverlay, 2800);
+}
+
 function renderRandomEventBanner() {
   const overlay = DOM.randomEventOverlay || document.getElementById('random-event-overlay');
   if (!overlay) return;
   if (typeof activeRandomEvent === 'undefined' || !activeRandomEvent) {
-    overlay.classList.add('hidden');
-    overlay.classList.remove('bt-anim-active');
+    // 若正在播放结算动画，由结算动画自行关闭；否则立刻隐藏
+    if (!evResultCloseTimer) {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('bt-anim-active');
+      overlay.onclick = null;
+    }
     return;
   }
+  clearRandomEventResultTimer();
+  overlay.onclick = null;
 
   const ev = activeRandomEvent;
   const now = Date.now();
@@ -1148,6 +1316,7 @@ function renderRandomEventBanner() {
   if (descEl) descEl.textContent = ev.desc;
 
   if (choicesEl) {
+    choicesEl.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-left';
     choicesEl.innerHTML = ev.choices.map((c, idx) => {
       const needsStone = idx === 0 && typeof ev.cost === 'number' && ev.cost > 0 && ev.id !== 'ev_demon';
       const cantAfford = needsStone && state.stones < ev.cost;

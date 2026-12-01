@@ -23,7 +23,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="styles.css?v=29" />
+  <link rel="stylesheet" href="styles.css?v=30" />
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
   <!-- 全屏仙气氛围层（仙界后展现流云、金辉灵点与星芒） -->
@@ -388,6 +388,9 @@
     </div>
   </div>
 
+  <!-- ==================== 天机增减大飘字层 ==================== -->
+  <div id="event-delta-layer" class="fixed top-20 left-1/2 -translate-x-1/2 z-[120] pointer-events-none flex flex-col items-center gap-2 w-full max-w-md px-4"></div>
+
   <!-- ==================== 悬浮提示栈 ==================== -->
   <div id="toast-container" class="fixed right-3 sm:right-5 bottom-4 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
 
@@ -459,12 +462,12 @@
   </div>
 
   <!-- 核心模块化脚本 -->
-  <script defer src="data.js?v=29"></script>
-  <script defer src="state.js?v=29"></script>
-  <script defer src="engine.js?v=29"></script>
-  <script defer src="ui.js?v=29"></script>
-  <script defer src="main.js?v=29"></script>
+  <script defer src="data.js?v=30"></script>
+  <script defer src="state.js?v=30"></script>
+  <script defer src="engine.js?v=30"></script>
+  <script defer src="ui.js?v=30"></script>
+  <script defer src="main.js?v=30"></script>
   <!-- Firebase 游客/Google 单弹窗登录 + 独立修仙云存档与诸天金榜 -->
-  <script type="module" src="firebase.js?v=29"></script>
+  <script type="module" src="firebase.js?v=30"></script>
 </body>
 </html>

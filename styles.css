@@ -494,3 +494,45 @@ body.theme-supreme .bg-xian-900 {
 .pa-spin-rev          { transform-origin: 100px 100px; animation: paVortexSpin 7s linear infinite reverse; }
 .pa-eye-open          { transform-origin: 100px 100px; animation: paEyeOpen 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 .pa-lotus-bloom       { transform-origin: 100px 100px; animation: paLotusBloom 1.0s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+/* ==================== 天机异动结算动画（资源增减弹窗 + 飘字 + HUD 闪烁） ==================== */
+@keyframes evDeltaPop {
+  0%   { opacity: 0; transform: translateY(14px) scale(0.76); }
+  65%  { opacity: 1; transform: translateY(-3px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes evFloatRise {
+  0%   { opacity: 0; transform: translateY(18px) scale(0.82); }
+  15%  { opacity: 1; transform: translateY(0) scale(1.04); }
+  25%  { opacity: 1; transform: translateY(0) scale(1); }
+  80%  { opacity: 1; transform: translateY(-14px) scale(1); }
+  100% { opacity: 0; transform: translateY(-36px) scale(0.95); }
+}
+@keyframes hudGainPulse {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.85); }
+  35%  { transform: scale(1.14); box-shadow: 0 0 18px 4px rgba(52, 211, 153, 0.75); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+@keyframes hudLossShake {
+  0%, 100% { transform: translateX(0) scale(1); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+  18% { transform: translateX(-5px) scale(1.08); box-shadow: 0 0 18px 4px rgba(244, 63, 94, 0.85); }
+  38% { transform: translateX(5px) scale(1.08); box-shadow: 0 0 16px 3px rgba(244, 63, 94, 0.75); }
+  58% { transform: translateX(-4px) scale(1.04); }
+  78% { transform: translateX(3px) scale(1.02); }
+}
+.ev-result-chip {
+  opacity: 0;
+  animation: evDeltaPop 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--d, 0s);
+}
+.ev-float-chip {
+  opacity: 0;
+  animation: evFloatRise 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--d, 0s);
+}
+.hud-delta-gain {
+  animation: hudGainPulse 0.95s ease-out;
+}
+.hud-delta-loss {
+  animation: hudLossShake 0.85s ease-out;
+}

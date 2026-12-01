@@ -878,17 +878,26 @@ function resolveRandomEvent(choiceIdx, isTimeout = false) {
 
   const reqQi = getQiRequired();
   const tag = isTimeout ? '[自动应对] ' : '';
+  const changes = [];
+  let resIcon = ev.icon;
+  let resTitle = ev.title;
+  let resSub = '';
+  let outcomeTone = 'good';
 
   if (ev.id === 'ev_rift') {
     if (choiceIdx === 0 && state.stones >= ev.cost) {
       state.stones -= ev.cost;
+      changes.push({ icon: '🪙', label: '消耗灵石', amountText: `-${fmt(ev.cost)}`, type: 'loss', hudTarget: 'stones' });
       if (Math.random() < 0.70) {
         const jadeGain = Math.max(3, Math.round((6 + state.realmIdx * 2) * getJadeMultiplier()));
         state.jade += jadeGain;
         state.chests += 2;
-        addLog(`🌌 ${tag}<span class="feed-emerald">深入太古秘境满载而归！</span>获 <span class="feed-emerald">+${fmt(jadeGain)} 仙玉</span> 与 <span class="feed-amber">+2 机缘秘宝</span>！`, 'treasure');
-        showToast(`🌌 探宝成功！+${fmt(jadeGain)}💎 +2秘宝`, 'emerald');
-        // 极低概率额外触发至宝判定（仅在达标世数下极小概率出先天至宝）
+        changes.push({ icon: '💎', label: '仙玉', amountText: `+${fmt(jadeGain)}`, type: 'gain', hudTarget: 'jade' });
+        changes.push({ icon: '🎁', label: '机缘秘宝', amountText: '+2 个', type: 'gain', hudTarget: 'chests' });
+        resTitle = '深入秘境 · 满载而归';
+        resSub = '破开上古禁制，搜刮到海量仙玉与机缘秘宝！';
+        outcomeTone = 'good';
+        addLog(`🌌 ${tag}<span class="feed-emerald">深入太古秘境满载而归！</span>消耗 -${fmt(ev.cost)} 灵石，获 <span class="feed-emerald">+${fmt(jadeGain)} 仙玉</span> 与 <span class="feed-amber">+2 机缘秘宝</span>！`, 'treasure');
         if (Math.random() < 0.012) {
           rollRelicDrops(1, false, 2.5);
         } else if (state.prestige >= 15 && Math.random() < 0.0003) {
@@ -897,6 +906,7 @@ function resolveRandomEvent(choiceIdx, isTimeout = false) {
             const sup = unownedSup[Math.floor(Math.random() * unownedSup.length)];
             state.relics[sup.id] = 1;
             state.totalRelicsFound = (state.totalRelicsFound || 0) + 1;
+            changes.push({ icon: sup.icon, label: `先天至宝·${sup.name}`, amountText: '+1 唯一', type: 'buff' });
             addLog(`🌌 <span class="feed-fuchsia">【秘境惊世奇遇！】</span>竟在太古裂缝深处寻得先天至宝 <span class="feed-amber">${sup.icon}「${sup.name}」</span>！`, 'major');
             playPhysiqueSound('ph_hongmeng');
           }
@@ -904,38 +914,57 @@ function resolveRandomEvent(choiceIdx, isTimeout = false) {
       } else {
         const backStone = Math.max(20, Math.round(ev.cost * 0.4));
         state.stones += backStone;
-        addLog(`🌌 ${tag}深入秘境遭遇禁制，仅寻回 <span class="feed-amber">+${fmt(backStone)} 灵石</span>。`, 'default');
-        showToast('🌌 秘境禁制重重，仅寻回少量灵石', 'amber');
+        changes.push({ icon: '🪙', label: '残阵寻回灵石', amountText: `+${fmt(backStone)}`, type: 'gain', hudTarget: 'stones' });
+        resTitle = '遭遇禁制 · 折损灵石';
+        resSub = `秘境古阵反噬，净损失 ${fmt(Math.max(0, ev.cost - backStone))} 灵石后撤离。`;
+        outcomeTone = 'bad';
+        addLog(`🌌 ${tag}深入秘境遭遇禁制，消耗 -${fmt(ev.cost)} 灵石，仅寻回 <span class="feed-amber">+${fmt(backStone)} 灵石</span>。`, 'default');
       }
     } else {
       state.chests += 1;
+      changes.push({ icon: '🎁', label: '机缘秘宝', amountText: '+1 个', type: 'gain', hudTarget: 'chests' });
+      resTitle = '外围拾遗 · 稳获机缘';
+      resSub = '稳妥探索秘境外围，平安拾得 1 个机缘秘宝。';
+      outcomeTone = 'good';
       addLog(`🌌 ${tag}在太古秘境外围拾遗，稳获 <span class="feed-emerald">+1 机缘秘宝</span>。`, 'treasure');
-      if (!isTimeout) showToast('🌌 外围拾遗：+1 机缘秘宝', 'cyan');
       if (Math.random() < 0.003) rollRelicDrops(1, false, 1.5);
     }
   } else if (ev.id === 'ev_enlighten') {
     if (choiceIdx === 0) {
       addTimedBuff('buff_enlighten', '📜 仙人顿悟 ×2修为', 2.0, 45, false);
+      changes.push({ icon: '📜', label: '仙人顿悟状态', amountText: '修为 ×2 (45秒)', type: 'buff', hudTarget: 'buffs' });
+      resTitle = '参悟真意 · 修为翻倍';
+      resSub = '剑仙大道真意入体，接下来 45 秒吐纳修为直接翻倍！';
+      outcomeTone = 'good';
       addLog(`📜 ${tag}<span class="feed-fuchsia">潜心参悟仙人遗刻！</span>接下来 <strong>45 秒</strong>吐纳修为 <strong>×2</strong>！`, 'major');
-      showToast('📜 仙人顿悟：45秒内吐纳修为 ×2！', 'fuchsia');
     } else {
       const qiAdd = Math.max(10, Math.floor(reqQi * 0.15));
       state.qi = Math.min(Math.floor(reqQi * 1.25), state.qi + qiAdd);
+      changes.push({ icon: '⚡', label: '修为暴涨', amountText: `+${fmt(qiAdd)} (15%)`, type: 'gain', hudTarget: 'qi' });
+      resTitle = '炼化遗刻 · 修为大进';
+      resSub = '直接吸纳石壁残余仙气，修为瞬间精进 15%！';
+      outcomeTone = 'good';
       addLog(`📜 ${tag}直接炼化仙人遗刻，立获 <span class="feed-strong">+${fmt(qiAdd)} 修为 (15%)</span>！`, 'break');
-      if (!isTimeout) showToast(`📜 炼化遗刻：+${fmt(qiAdd)} 修为`, 'emerald');
     }
   } else if (ev.id === 'ev_alchemist') {
     if (choiceIdx === 0 && state.stones >= ev.cost) {
       state.stones -= ev.cost;
       state.pills[ev.pillId] = (state.pills[ev.pillId] || 0) + 100;
       if (!state.activePill) state.activePill = ev.pillId;
-      addLog(`🧙 ${tag}向神秘丹师购得 <span class="feed-emerald">${ev.pillName} ×100 颗</span>！`, 'treasure');
-      showToast(`🧙 获得「${ev.pillName}」×100 颗！`, 'emerald');
+      changes.push({ icon: '🪙', label: '支付灵石', amountText: `-${fmt(ev.cost)}`, type: 'loss', hudTarget: 'stones' });
+      changes.push({ icon: '💊', label: ev.pillName, amountText: '+100 颗', type: 'gain', hudTarget: 'pills' });
+      resTitle = '丹师割爱 · 喜获仙丹';
+      resSub = `以优惠价格购入 100 颗「${ev.pillName}」，已存入丹药阁！`;
+      outcomeTone = 'trade';
+      addLog(`🧙 ${tag}耗费 -${fmt(ev.cost)} 灵石向神秘丹师购得 <span class="feed-emerald">${ev.pillName} ×100 颗</span>！`, 'treasure');
     } else {
       const gift = Math.max(50, Math.round(getBurnStoneCost() * 2));
       state.stones += gift;
+      changes.push({ icon: '🪙', label: '丹师赠礼灵石', amountText: `+${fmt(gift)}`, type: 'gain', hudTarget: 'stones' });
+      resTitle = '拱手相送 · 丹师赠礼';
+      resSub = '丹尊感念道友礼遇，临行前赠予一袋灵石。';
+      outcomeTone = 'good';
       addLog(`🧙 ${tag}拱手相送丹师，获赠 <span class="feed-amber">+${fmt(gift)} 灵石</span>。`, 'default');
-      if (!isTimeout) showToast(`🧙 丹师赠礼：+${fmt(gift)} 灵石`, 'cyan');
     }
   } else if (ev.id === 'ev_demon') {
     if (choiceIdx === 0) {
@@ -943,35 +972,63 @@ function resolveRandomEvent(choiceIdx, isTimeout = false) {
       state.stones -= spent;
       const qiAdd = Math.max(20, Math.round(getEstimatedQiPerMinute() * ev.rewardMins));
       state.qi = Math.min(Math.floor(reqQi * 1.25), state.qi + qiAdd);
+      if (spent > 0) changes.push({ icon: '🪙', label: '散财镇魔', amountText: `-${fmt(spent)}`, type: 'loss', hudTarget: 'stones' });
+      changes.push({ icon: '⚡', label: `反获 ${ev.rewardMins} 分钟修为`, amountText: `+${fmt(qiAdd)}`, type: 'gain', hudTarget: 'qi' });
+      resTitle = '散财镇魔 · 道心大进';
+      resSub = `以灵石布阵炼化心魔，反哺 ${ev.rewardMins} 分钟吐纳修为！`;
+      outcomeTone = 'trade';
       addLog(`😈 ${tag}散财 <span class="feed-amber">-${fmt(spent)} 灵石</span> 镇压域外心魔，道心大进，获 <span class="feed-strong">+${fmt(qiAdd)} 修为 (${ev.rewardMins}分钟)</span>！`, 'break');
-      if (!isTimeout) showToast(`😈 心魔已除！获 ${ev.rewardMins} 分钟修为 (+${fmt(qiAdd)})`, 'emerald');
     } else {
       if (Math.random() < 0.50) {
         const qiAdd = Math.max(10, Math.floor(reqQi * 0.15));
         state.qi = Math.min(Math.floor(reqQi * 1.25), state.qi + qiAdd);
+        changes.push({ icon: '⚡', label: '斩魔顿悟修为', amountText: `+${fmt(qiAdd)} (15%)`, type: 'gain', hudTarget: 'qi' });
+        resTitle = '硬扛心魔 · 斩魔大胜';
+        resSub = '道心坚如磐石，一举斩灭心魔，修为逆势暴涨！';
+        outcomeTone = 'good';
         addLog(`😈 ${tag}<span class="feed-emerald">硬扛心魔大胜！</span>斩灭心魔，顿悟 <span class="feed-strong">+${fmt(qiAdd)} 修为 (15%)</span>！`, 'major');
-        showToast(`😈 斩魔成功！+${fmt(qiAdd)} 修为`, 'emerald');
       } else {
         const qiLoss = Math.floor(state.qi * 0.12);
         state.qi = Math.max(0, state.qi - qiLoss);
+        changes.push({ icon: '⚡', label: '心魔反噬修为', amountText: `-${fmt(qiLoss)}`, type: 'loss', hudTarget: 'qi' });
+        resTitle = '心魔反噬 · 灵气溃散';
+        resSub = '识海受创，当前修为溃散了 12%！';
+        outcomeTone = 'bad';
         addLog(`😈 ${tag}硬扛心魔受挫，灵气溃散 <span class="feed-amber">-${fmt(qiLoss)} 修为</span>！`, 'break');
-        showToast(`😈 心魔反噬，损失 ${fmt(qiLoss)} 修为`, 'rose');
       }
     }
   } else if (ev.id === 'ev_vein_drain') {
     if (choiceIdx === 0 && state.stones >= ev.cost) {
       state.stones -= ev.cost;
       state.chests += 1;
+      changes.push({ icon: '🪙', label: '布阵消耗灵石', amountText: `-${fmt(ev.cost)}`, type: 'loss', hudTarget: 'stones' });
+      changes.push({ icon: '🎁', label: '稳脉秘宝', amountText: '+1 个', type: 'gain', hudTarget: 'chests' });
+      resTitle = '布阵稳脉 · 化险为夷';
+      resSub = '成功平息千里灵脉震荡，并在地脉中掘出 1 个机缘秘宝！';
+      outcomeTone = 'trade';
       addLog(`🌪️ ${tag}消耗 <span class="feed-amber">-${fmt(ev.cost)} 灵石</span> 布阵修复灵脉，反获 <span class="feed-emerald">+1 机缘秘宝</span>！`, 'treasure');
-      showToast('🌪️ 灵脉已修复！+1 机缘秘宝', 'emerald');
     } else {
       addTimedBuff('debuff_vein', `🌪️ 灵脉枯竭 ×0.5修为`, 0.5, ev.debuffMins * 60, true);
+      changes.push({ icon: '🌪️', label: '灵脉枯竭减益', amountText: `修为 ×0.5 (${ev.debuffMins}分钟)`, type: 'debuff', hudTarget: 'buffs' });
+      resTitle = '灵脉枯竭 · 吐纳减半';
+      resSub = `未及时布阵平息，接下来 ${ev.debuffMins} 分钟内吐纳修为减半！`;
+      outcomeTone = 'bad';
       addLog(`🌪️ ${tag}灵脉反噬未除，接下来 <strong>${ev.debuffMins} 分钟</strong>内吐纳修为减半！`, 'break');
-      if (!isTimeout) showToast(`🌪️ 灵脉枯竭：${ev.debuffMins}分钟内修为 ×0.5`, 'rose');
     }
   }
 
-  if (typeof renderRandomEventBanner === 'function') renderRandomEventBanner();
   hudDirty = true;
   flushHUD();
+  if (typeof showRandomEventResult === 'function') {
+    showRandomEventResult({
+      icon: resIcon,
+      title: resTitle,
+      subtitle: resSub,
+      outcomeTone,
+      changes,
+      isTimeout
+    });
+  } else if (typeof renderRandomEventBanner === 'function') {
+    renderRandomEventBanner();
+  }
 }
