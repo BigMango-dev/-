@@ -1169,7 +1169,16 @@ function flushHUD() {
   const ratio = Math.max(0, Math.min(1, state.qi / req));
 
   setText('pBadge', DOM.prestigeBadge, `轮回 ${state.prestige}世`);
-  DOM.ascendBadge.classList.toggle('hidden', !state.ascended);
+  const ascTier = state.ascensionTier || 0;
+  DOM.ascendBadge.classList.toggle('hidden', ascTier <= 0);
+  if (ascTier > 0) {
+    const stObj = ASCENSION_STAGES.find(x => x.tier === ascTier) || ASCENSION_STAGES[0];
+    if (textCache.ascBadgeTier !== ascTier) {
+      textCache.ascBadgeTier = ascTier;
+      DOM.ascendBadge.textContent = stObj.badge;
+      DOM.ascendBadge.className = `px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold border shrink-0 ${stObj.badgeCls}`;
+    }
+  }
   setText('stones', DOM.stones, fmt(state.stones));
   setText('jade', DOM.jade, fmt(state.jade));
   setText('karma', DOM.karma, fmt(state.karma));
@@ -1202,11 +1211,12 @@ function flushHUD() {
   DOM.btCardBtn.classList.toggle('hidden', !anyReady);
 
   if (readyAscend) {
+    const pend = getPendingAscensionStage();
     const pctStr = `${(getBreakthroughChance() * 100).toFixed(1)}%`;
-    const tribName = getTribulationName(9);
-    DOM.btTopBtn.textContent = `🌩️ 渡劫飞升 (${pctStr})`;
+    const tribName = getTribulationName(pend.toRealmIdx);
+    DOM.btTopBtn.textContent = `${pend.icon} ${pend.btnLabel} (${pctStr})`;
     DOM.btTopBtn.className = 'px-3.5 sm:px-5 py-2 rounded-xl font-black text-xs sm:text-sm tracking-wide transition shrink-0 bg-gradient-to-r from-fuchsia-500 via-amber-400 to-fuchsia-500 text-slate-950 border border-amber-200 breakthrough-ready-pulse';
-    DOM.btCardText.textContent = `渡「${tribName}」飞升仙界 · 成功率 ${pctStr}`;
+    DOM.btCardText.textContent = `渡「${tribName}」${pend.btnLabel} · 成功率 ${pctStr}`;
     DOM.dockBreakBtn.className = 'col-span-5 min-h-[48px] py-2 px-2 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1 breakthrough-ready-pulse';
   } else if (readyBreak) {
     const isNextMajor = state.subIdx === 3;
@@ -1479,6 +1489,12 @@ function refreshAffordability() {
       const calc = calcBulk(b.baseCost, b.scale, (state.veins && state.veins[b.id]) || 0, b.maxLv, state.stones);
       btn.disabled = !calc.canBuy;
       btn.textContent = fmtBulkBtn(calc, '扩建灵脉', '灵石');
+    });
+  } else if (activeTab === 'worlds') {
+    DOM.tabArea.querySelectorAll('[data-unlock-world]').forEach(btn => {
+      const w = WORLDS.find(x => x.id === btn.dataset.unlockWorld);
+      if (!w) return;
+      btn.disabled = state.stones < (w.travelCost || 0);
     });
   } else if (activeTab === 'reincarnate') {
     DOM.tabArea.querySelectorAll('[data-buy-kperk]').forEach(btn => {
@@ -2247,13 +2263,21 @@ function renderVeinsTab(container) {
 
 function renderWorldsTab(container) {
   let shownMystery = false;
+  const curAscTier = state.ascensionTier || 0;
+  const ownedWorlds = Array.isArray(state.unlockedWorlds) ? state.unlockedWorlds : ['w_cangwu'];
+
   const cards = WORLDS.map(w => {
-    const unlocked = state.realmIdx >= w.reqRealm && (!w.reqAscend || state.ascended);
+    const reqTier = w.reqAscendTier || 0;
+    const canSee = state.realmIdx >= w.reqRealm && curAscTier >= reqTier;
     const active = state.worldId === w.id;
-    if (!unlocked) {
+    const isOpened = ownedWorlds.includes(w.id) || (w.travelCost || 0) <= 0;
+
+    if (!canSee) {
       if (shownMystery) return '';
       shownMystery = true;
-      const hint = w.reqAscend && !state.ascended ? '需渡劫飞升仙界后显现' : '需突破至更高大境界后显现';
+      const hint = curAscTier < reqTier
+        ? (reqTier === 1 ? '需渡劫飞升「仙界」后显现' : reqTier === 2 ? '需证道飞升「至高」后显现' : '需破界「超脱诸天」后显现')
+        : `需突破至「${getRealmByIdx(w.reqRealm).name}」后显现`;
       return `
         <div class="rounded-2xl border border-dashed border-slate-700 bg-xian-950/85 p-5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[145px] opacity-80">
           <span class="text-3xl">🌫️</span>
@@ -2262,8 +2286,16 @@ function renderWorldsTab(container) {
         </div>
       `;
     }
+
+    const canAfford = state.stones >= (w.travelCost || 0);
+    const actionBtn = active
+      ? `<button disabled class="px-3.5 py-1.5 rounded-xl font-extrabold text-xs bg-amber-500/20 text-amber-200 border border-amber-400/40">当前游历中</button>`
+      : isOpened
+        ? `<button data-travel="${w.id}" class="px-3.5 py-1.5 rounded-xl font-extrabold text-xs bg-teal-600 hover:bg-teal-500 text-white transition active:scale-95">御剑前往</button>`
+        : `<button data-unlock-world="${w.id}" ${canAfford ? '' : 'disabled'} class="px-3 py-1.5 rounded-xl font-extrabold text-xs bg-gradient-to-r from-amber-500 to-fuchsia-600 hover:brightness-110 disabled:bg-xian-950 disabled:from-xian-950 disabled:to-xian-950 disabled:text-slate-500 disabled:border disabled:border-slate-800 text-white transition active:scale-95">开启传送阵 — ${fmt(w.travelCost)} 灵石</button>`;
+
     return `
-      <div class="rounded-2xl overflow-hidden border ${active ? 'border-amber-400 shadow-lg' : 'border-slate-700'} bg-xian-850 flex flex-col justify-between">
+      <div class="rounded-2xl overflow-hidden border ${active ? 'border-amber-400 shadow-lg' : isOpened ? 'border-slate-700' : 'border-amber-500/40'} bg-xian-850 flex flex-col justify-between">
         <div class="p-3.5" style="background: ${w.gradient};">
           <div class="flex items-center justify-between gap-2">
             <span class="font-black text-base text-white">${w.icon} ${w.name}</span>
@@ -2271,11 +2303,9 @@ function renderWorldsTab(container) {
           </div>
           <p class="text-[11px] text-slate-200/90 mt-1">${w.desc}</p>
         </div>
-        <div class="p-3 flex items-center justify-between gap-2 bg-xian-850">
-          <span class="text-[11px] text-slate-400">${w.tier}秘境 • 机缘率 ${(w.chestRate * 100).toFixed(1)}%</span>
-          <button data-travel="${w.id}" ${active ? 'disabled' : ''} class="px-3.5 py-1.5 rounded-xl font-extrabold text-xs transition active:scale-95 ${
-            active ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40' : 'bg-teal-600 hover:bg-teal-500 text-white'
-          }">${active ? '当前游历中' : '御剑前往'}</button>
+        <div class="p-3 flex flex-wrap items-center justify-between gap-2 bg-xian-850">
+          <span class="text-[11px] text-slate-400">${w.tier}秘境 • 机缘率 ${(w.chestRate * 100).toFixed(1)}%${isOpened ? '' : ' • <strong class="text-amber-300">未开阵</strong>'}</span>
+          ${actionBtn}
         </div>
       </div>
     `;
@@ -2283,7 +2313,7 @@ function renderWorldsTab(container) {
 
   container.innerHTML = `
     <div class="space-y-3">
-      <div class="text-xs text-slate-400">未踏足的诸天界域隐于混沌迷雾之中，境界精进与飞升仙界后将逐一显现。</div>
+      <div class="text-xs text-slate-400">踏足全新界域需耗费海量灵石构筑跨界传送阵（开启后本世可自由往返，轮回后重置）；更高层界域需先完成「仙界 → 至高 → 超脱」飞升仪式方可显现。</div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${cards}</div>
     </div>
   `;
@@ -2293,6 +2323,27 @@ function renderWorldsTab(container) {
       state.worldId = btn.dataset.travel;
       const w = getWorld();
       showToast(`🗺️ 已御剑降临「${w.name}」！`, 'cyan');
+      hudDirty = true;
+      flushHUD();
+      renderActiveTab();
+    };
+  });
+  container.querySelectorAll('[data-unlock-world]').forEach(btn => {
+    btn.onclick = () => {
+      const w = WORLDS.find(x => x.id === btn.dataset.unlockWorld);
+      if (!w) return;
+      const cost = w.travelCost || 0;
+      if (state.stones < cost) {
+        showToast(`灵石不足 ${fmt(cost)}，无法开启「${w.name}」传送大阵！`, 'amber');
+        return;
+      }
+      state.stones -= cost;
+      if (!Array.isArray(state.unlockedWorlds)) state.unlockedWorlds = ['w_cangwu'];
+      if (!state.unlockedWorlds.includes(w.id)) state.unlockedWorlds.push(w.id);
+      state.worldId = w.id;
+      addLog(`🗺️ 耗费 <span class="feed-amber">${fmt(cost)} 灵石</span> 构筑跨界大阵，成功降临新界域 <span class="feed-strong">${w.icon} ${w.name}</span>！`, 'treasure');
+      showToast(`🗺️ 开启传送阵并降临「${w.name}」！`, 'emerald');
+      saveGame(false);
       hudDirty = true;
       flushHUD();
       renderActiveTab();
@@ -2588,18 +2639,39 @@ function renderReincarnateTab(container) {
 
   container.innerHTML = `
     <div class="space-y-4">
-      <!-- 渡劫飞升卡片 -->
-      <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-500/20 via-teal-500/15 to-xian-900 border border-amber-400/50 space-y-2.5">
+      <!-- 三重飞升总览卡片（仙界 / 至高 / 超脱） -->
+      <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-500/20 via-fuchsia-500/15 to-xian-900 border border-amber-400/50 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-base sm:text-lg font-black text-amber-200">⛩️ 渡劫飞升仙界</h3>
+            <h3 class="text-base sm:text-lg font-black text-amber-200">⛩️ 三重飞升大道（仙界 → 至高 → 超脱）</h3>
             <p class="text-xs text-slate-300 mt-0.5">
-              ${state.ascended ? '✅ 此世已飞升仙界，永久享有仙灵气转化加成！' : '需达到「渡劫期 · 大圆满」且修为蓄满，渡过天劫即可白日飞升。'}
+              ${(() => {
+                const curT = state.ascensionTier || 0;
+                if (curT >= 3) return '👑 此世已完成全部三重飞升，永久享 5.0x 修为 / 5.5x 灵石 / 1.8x 仙玉 / +10% 暴击！';
+                const nxt = ASCENSION_STAGES[curT];
+                const fromR = getRealmByIdx(nxt.fromRealmIdx).name;
+                return `当前第 ${curT}/3 重。下一重「${nxt.btnLabel}」需达到「${fromR} · 大圆满」且修为蓄满，飞升必触发专属异象「${nxt.eventTitle}」！`;
+              })()}
             </p>
           </div>
           <button id="btn-tab-ascend" ${ascendReady ? '' : 'disabled'} class="px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-amber-400 to-fuchsia-500 text-slate-950 disabled:bg-xian-950 disabled:from-xian-950 disabled:to-xian-950 disabled:text-slate-500 transition active:scale-95">
-            ${state.ascended ? '已飞升仙界' : '⛩️ 引动天劫飞升'}
+            ${(state.ascensionTier || 0) >= 3 ? '👑 已超脱诸天' : (ascendReady ? `${getPendingAscensionStage().icon} ${getPendingAscensionStage().btnLabel}` : '⛩️ 尚未圆满')}
           </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+          ${ASCENSION_STAGES.map(st => {
+            const done = (state.ascensionTier || 0) >= st.tier;
+            return `
+              <div class="p-2.5 rounded-xl border ${done ? 'bg-emerald-500/15 border-emerald-400/50' : 'bg-xian-950/75 border-slate-800'} space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-black ${done ? 'text-emerald-200' : 'text-amber-200'}">${st.icon} ${st.badge}飞升</span>
+                  <span class="text-[10px] font-bold ${done ? 'text-emerald-300' : 'text-slate-500'}">${done ? '✅ 已成' : getRealmByIdx(st.fromRealmIdx).name + '圆满'}</span>
+                </div>
+                <div class="text-[10px] text-slate-300">异象：<strong>${st.eventTitle}</strong></div>
+                <div class="text-[10px] font-mono text-teal-300">${st.qiMult}x修为 / ${st.stoneMult}x灵石${st.jadeMult > 1 ? ` / ${st.jadeMult}x仙玉` : ''}</div>
+              </div>
+            `;
+          }).join('')}
         </div>
       </div>
 

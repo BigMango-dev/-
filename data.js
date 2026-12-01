@@ -154,23 +154,104 @@ const PHYSIQUES = [
 
 // 15 大游历界域（人界6域 + 仙界6域 + 超脱3域 — 每两个大境界必开新界域！）
 const WORLDS = [
-  { id: 'w_cangwu',   tier: '人界', name: '苍梧大陆', icon: '⛰️', reqRealm: 0,  reqAscend: false, stoneMult: 1,       qiBase: 8,       chestRate: 0.04,  gradient: 'linear-gradient(135deg, #0f766e, #0f172a)', desc: '灵脉初显的人界古陆，山川秀丽，最宜初入仙途者引气入体。' },
-  { id: 'w_yunmeng',  tier: '人界', name: '云梦泽',   icon: '🌫️', reqRealm: 1,  reqAscend: false, stoneMult: 3.5,     qiBase: 18,      chestRate: 0.045, gradient: 'linear-gradient(135deg, #0284c7, #1e1b4b)', desc: '烟波浩渺的灵雾大泽，灵石矿脉丰饶，筑基修士趋之若鹜。' },
-  { id: 'w_qingqiu',  tier: '人界', name: '青丘仙境', icon: '🌸', reqRealm: 2,  reqAscend: false, stoneMult: 13,      qiBase: 42,      chestRate: 0.05,  gradient: 'linear-gradient(135deg, #be185d, #1e1b4b)', desc: '桃花漫天的上古妖灵福地，藏有无数金丹灵果与秘宝。' },
-  { id: 'w_qixia',    tier: '人界', name: '栖霞大陆', icon: '🌅', reqRealm: 4,  reqAscend: false, stoneMult: 55,      qiBase: 240,     chestRate: 0.055, gradient: 'linear-gradient(135deg, #c2410c, #1c1917)', desc: '晚霞长明、紫气东来，化神大能在此感悟法则、开宗立派。' },
-  { id: 'w_kunlun',   tier: '人界', name: '昆仑神州', icon: '🏔️', reqRealm: 6,  reqAscend: false, stoneMult: 260,     qiBase: 1400,    chestRate: 0.06,  gradient: 'linear-gradient(135deg, #1d4ed8, #090d16)', desc: '人界万山之祖，龙脉汇聚之地，乃合体大乘修士闭关圣地。' },
-  { id: 'w_guixu',    tier: '人界', name: '归墟大陆', icon: '🌊', reqRealm: 8,  reqAscend: false, stoneMult: 1400,    qiBase: 8500,    chestRate: 0.065, gradient: 'linear-gradient(135deg, #4338ca, #09090b)', desc: '四海尽头、天劫汇聚之地，渡劫强者于此静候天门大开。' },
-  // 仙界六域
-  { id: 'w_penglai',  tier: '仙界', name: '蓬莱仙域', icon: '🏝️', reqRealm: 9,  reqAscend: true,  stoneMult: 8000,    qiBase: 45000,   chestRate: 0.07,  gradient: 'linear-gradient(135deg, #0d9488, #312e81)', desc: '仙界初入之境，仙鹤齐鸣，仙灵之气浓稠如雾。' },
-  { id: 'w_qionghua', tier: '仙界', name: '琼华仙域', icon: '🏯', reqRealm: 11, reqAscend: true,  stoneMult: 48000,   qiBase: 280000,  chestRate: 0.075, gradient: 'linear-gradient(135deg, #7c3aed, #1e1b4b)', desc: '琼楼玉宇悬浮九霄，天仙真仙云集论道之所。' },
-  { id: 'w_ziwei',    tier: '仙界', name: '紫微星域', icon: '✨', reqRealm: 13, reqAscend: true,  stoneMult: 3.0e5,   qiBase: 1.8e6,   chestRate: 0.08,  gradient: 'linear-gradient(135deg, #6d28d9, #09090b)', desc: '群星拱卫帝星，玄仙金仙汲取星辰本源之地。' },
-  { id: 'w_honghuang',tier: '仙界', name: '洪荒古陆', icon: '🐉', reqRealm: 15, reqAscend: true,  stoneMult: 2.0e6,   qiBase: 1.2e7,   chestRate: 0.085, gradient: 'linear-gradient(135deg, #b45309, #1c1917)', desc: '上古神兽遗迹遍布，太乙与大罗金仙争锋之古陆。' },
-  { id: 'w_xiuluo',   tier: '仙界', name: '修罗血域', icon: '🔥', reqRealm: 17, reqAscend: true,  stoneMult: 1.5e7,   qiBase: 8.5e7,   chestRate: 0.09,  gradient: 'linear-gradient(135deg, #991b1b, #09090b)', desc: '杀伐法则弥漫的凶险古域，唯准圣圣人可在此掠夺无尽资源。' },
-  { id: 'w_taichu',   tier: '至高', name: '太初界域', icon: '🌀', reqRealm: 19, reqAscend: true,  stoneMult: 1.2e8,   qiBase: 6.5e8,   chestRate: 0.10,  gradient: 'linear-gradient(135deg, #9333ea, #0284c7, #09090b)', desc: '混沌初开之地，鸿蒙紫气升腾，道祖与界尊俯瞰诸天之巅。' },
-  // 超脱三域
-  { id: 'w_zhouhai',  tier: '超脱', name: '宙海星渊', icon: '🌌', reqRealm: 21, reqAscend: true,  stoneMult: 1.2e9,   qiBase: 6.0e9,   chestRate: 0.11,  gradient: 'linear-gradient(135deg, #1d4ed8, #7e22ce, #09090b)', desc: '亿万宇宙生灭沉浮的无垠宙海，宙尊与祭道强者纵横之所。' },
-  { id: 'w_wuji',     tier: '超脱', name: '无极虚空', icon: '☯️', reqRealm: 23, reqAscend: true,  stoneMult: 1.4e10,  qiBase: 6.5e10,  chestRate: 0.12,  gradient: 'linear-gradient(135deg, #0f766e, #a21caf, #09090b)', desc: '太极未分、无形无象之虚空，无极与彼岸大能于此重演大道。' },
-  { id: 'w_wangu',    tier: '终极', name: '万古彼岸', icon: '👑', reqRealm: 25, reqAscend: true,  stoneMult: 1.8e11,  qiBase: 8.5e11,  chestRate: 0.14,  gradient: 'linear-gradient(135deg, #d97706, #9333ea, #0284c7)', desc: '时光尽头、因果之外的终极圣土，唯万古唯一与创世大天尊可踏足！' }
+  // 人界六域 (reqAscendTier: 0)
+  { id: 'w_cangwu',   tier: '人界', name: '苍梧大陆', icon: '⛰️', reqRealm: 0,  reqAscendTier: 0, travelCost: 0,       stoneMult: 1,       qiBase: 8,       chestRate: 0.04,  gradient: 'linear-gradient(135deg, #0f766e, #0f172a)', desc: '灵脉初显的人界古陆，山川秀丽，最宜初入仙途者引气入体。' },
+  { id: 'w_yunmeng',  tier: '人界', name: '云梦泽',   icon: '🌫️', reqRealm: 1,  reqAscendTier: 0, travelCost: 8000,    stoneMult: 3.5,     qiBase: 18,      chestRate: 0.045, gradient: 'linear-gradient(135deg, #0284c7, #1e1b4b)', desc: '烟波浩渺的灵雾大泽，灵石矿脉丰饶，筑基修士趋之若鹜。' },
+  { id: 'w_qingqiu',  tier: '人界', name: '青丘仙境', icon: '🌸', reqRealm: 2,  reqAscendTier: 0, travelCost: 90000,   stoneMult: 13,      qiBase: 42,      chestRate: 0.05,  gradient: 'linear-gradient(135deg, #be185d, #1e1b4b)', desc: '桃花漫天的上古妖灵福地，藏有无数金丹灵果与秘宝。' },
+  { id: 'w_qixia',    tier: '人界', name: '栖霞大陆', icon: '🌅', reqRealm: 4,  reqAscendTier: 0, travelCost: 8.5e6,   stoneMult: 55,      qiBase: 240,     chestRate: 0.055, gradient: 'linear-gradient(135deg, #c2410c, #1c1917)', desc: '晚霞长明、紫气东来，化神大能在此感悟法则、开宗立派。' },
+  { id: 'w_kunlun',   tier: '人界', name: '昆仑神州', icon: '🏔️', reqRealm: 6,  reqAscendTier: 0, travelCost: 3.2e8,   stoneMult: 260,     qiBase: 1400,    chestRate: 0.06,  gradient: 'linear-gradient(135deg, #1d4ed8, #090d16)', desc: '人界万山之祖，龙脉汇聚之地，乃合体大乘修士闭关圣地。' },
+  { id: 'w_guixu',    tier: '人界', name: '归墟大陆', icon: '🌊', reqRealm: 8,  reqAscendTier: 0, travelCost: 1.5e10,  stoneMult: 1400,    qiBase: 8500,    chestRate: 0.065, gradient: 'linear-gradient(135deg, #4338ca, #09090b)', desc: '四海尽头、天劫汇聚之地，渡劫强者于此静候天门大开。' },
+  // 仙界四域 (reqAscendTier: 1 — 需一重飞升仙界)
+  { id: 'w_penglai',  tier: '仙界', name: '蓬莱仙域', icon: '🏝️', reqRealm: 9,  reqAscendTier: 1, travelCost: 1.8e11,  stoneMult: 8000,    qiBase: 45000,   chestRate: 0.07,  gradient: 'linear-gradient(135deg, #0d9488, #312e81)', desc: '仙界初入之境，仙鹤齐鸣，仙灵之气浓稠如雾。' },
+  { id: 'w_qionghua', tier: '仙界', name: '琼华仙域', icon: '🏯', reqRealm: 11, reqAscendTier: 1, travelCost: 6.5e12,  stoneMult: 48000,   qiBase: 280000,  chestRate: 0.075, gradient: 'linear-gradient(135deg, #7c3aed, #1e1b4b)', desc: '琼楼玉宇悬浮九霄，天仙真仙云集论道之所。' },
+  { id: 'w_ziwei',    tier: '仙界', name: '紫微星域', icon: '✨', reqRealm: 13, reqAscendTier: 1, travelCost: 2.2e14,  stoneMult: 3.0e5,   qiBase: 1.8e6,   chestRate: 0.08,  gradient: 'linear-gradient(135deg, #6d28d9, #09090b)', desc: '群星拱卫帝星，玄仙金仙汲取星辰本源之地。' },
+  { id: 'w_honghuang',tier: '仙界', name: '洪荒古陆', icon: '🐉', reqRealm: 15, reqAscendTier: 1, travelCost: 8.5e15,  stoneMult: 2.0e6,   qiBase: 1.2e7,   chestRate: 0.085, gradient: 'linear-gradient(135deg, #b45309, #1c1917)', desc: '上古神兽遗迹遍布，太乙与大罗金仙争锋之古陆。' },
+  // 至高二域 (reqAscendTier: 2 — 需二重飞升至高界)
+  { id: 'w_xiuluo',   tier: '至高', name: '修罗血域', icon: '🔥', reqRealm: 17, reqAscendTier: 2, travelCost: 4.5e17,  stoneMult: 1.5e7,   qiBase: 8.5e7,   chestRate: 0.09,  gradient: 'linear-gradient(135deg, #991b1b, #09090b)', desc: '杀伐法则弥漫的至高凶域，唯准圣圣人可在此掠夺无尽资源。' },
+  { id: 'w_taichu',   tier: '至高', name: '太初界域', icon: '🌀', reqRealm: 19, reqAscendTier: 2, travelCost: 2.8e19,  stoneMult: 1.2e8,   qiBase: 6.5e8,   chestRate: 0.10,  gradient: 'linear-gradient(135deg, #9333ea, #0284c7, #09090b)', desc: '混沌初开之地，鸿蒙紫气升腾，道祖与界尊俯瞰诸天之巅。' },
+  // 超脱三域 (reqAscendTier: 3 — 需三重飞升超脱诸天)
+  { id: 'w_zhouhai',  tier: '超脱', name: '宙海星渊', icon: '🌌', reqRealm: 21, reqAscendTier: 3, travelCost: 2.5e21,  stoneMult: 1.2e9,   qiBase: 6.0e9,   chestRate: 0.11,  gradient: 'linear-gradient(135deg, #1d4ed8, #7e22ce, #09090b)', desc: '亿万宇宙生灭沉浮的无垠宙海，宙尊与祭道强者纵横之所。' },
+  { id: 'w_wuji',     tier: '超脱', name: '无极虚空', icon: '☯️', reqRealm: 23, reqAscendTier: 3, travelCost: 2.8e23,  stoneMult: 1.4e10,  qiBase: 6.5e10,  chestRate: 0.12,  gradient: 'linear-gradient(135deg, #0f766e, #a21caf, #09090b)', desc: '太极未分、无形无象之虚空，无极与彼岸大能于此重演大道。' },
+  { id: 'w_wangu',    tier: '终极', name: '万古彼岸', icon: '👑', reqRealm: 25, reqAscendTier: 3, travelCost: 3.5e25,  stoneMult: 1.8e11,  qiBase: 8.5e11,  chestRate: 0.14,  gradient: 'linear-gradient(135deg, #d97706, #9333ea, #0284c7)', desc: '时光尽头、因果之外的终极圣土，唯万古唯一与创世大天尊可踏足！' }
+];
+
+// ==================== 三重飞升配置（仙界 -> 至高 -> 超脱，每重飞升均有专属特别事件与永久蜕变！） ====================
+const ASCENSION_STAGES = [
+  {
+    tier: 1,
+    badge: '仙界',
+    badgeCls: 'bg-amber-500/20 border-amber-400/50 text-amber-200',
+    fromRealmIdx: 8,
+    toRealmIdx: 9,
+    icon: '⛩️',
+    btnLabel: '渡劫飞升仙界',
+    title: '白日飞升 · 步入仙界',
+    eventTitle: '仙光洗髓 · 天门赐福',
+    subtitle: '褪去凡胎，初凝仙元！触发「仙门赐福」异象：永久享 1.5x 修为 / 1.6x 灵石，获 3 秘宝与 5 分钟仙气灌顶 (×2 修为)，并解锁仙界四域传送权限！',
+    qiMult: 1.50,
+    stoneMult: 1.60,
+    jadeMult: 1.00,
+    critAdd: 0,
+    karmaMult: 1.45,
+    baseJadeReward: 35,
+    chestReward: 3,
+    pillReward: null,
+    buffLabel: '⛩️ 仙气灌顶 ×2修为',
+    buffMult: 2.0,
+    buffSec: 300,
+    relicBoost: 0,
+    petBoost: 0
+  },
+  {
+    tier: 2,
+    badge: '至高',
+    badgeCls: 'bg-fuchsia-500/25 border-fuchsia-400/60 text-fuchsia-200',
+    fromRealmIdx: 16,
+    toRealmIdx: 17,
+    icon: '🌌',
+    btnLabel: '证道飞升至高',
+    title: '斩尸证道 · 踏入至高',
+    eventTitle: '三尸归一 · 鸿蒙降世',
+    subtitle: '斩去三尸执念，踏入至高圣域！触发「三尸馈赠」异象：永久跃升至 2.6x 修为 / 2.8x 灵石 / 1.35x 仙玉 / +4% 暴击，赠 5 秘宝 + 100 颗斩尸圣元丹 + 1 次高阶寻宝 + 8 分钟圣道共鸣 (×2.5 修为)！',
+    qiMult: 2.60,
+    stoneMult: 2.80,
+    jadeMult: 1.35,
+    critAdd: 0.04,
+    karmaMult: 1.90,
+    baseJadeReward: 120,
+    chestReward: 5,
+    pillReward: { id: 'p_zhunsheng', name: '斩尸圣元丹', count: 100 },
+    buffLabel: '🌌 圣道共鸣 ×2.5修为',
+    buffMult: 2.5,
+    buffSec: 480,
+    relicBoost: 4,
+    petBoost: 0
+  },
+  {
+    tier: 3,
+    badge: '超脱',
+    badgeCls: 'bg-gradient-to-r from-amber-400/30 via-fuchsia-500/30 to-cyan-400/30 border-amber-300/70 text-amber-100',
+    fromRealmIdx: 20,
+    toRealmIdx: 21,
+    icon: '👑',
+    btnLabel: '破界超脱诸天',
+    title: '超脱诸天 · 执掌宙海',
+    eventTitle: '诸天崩灭 · 宙海重演',
+    subtitle: '踏碎诸天万界，超脱时空宇宙海！触发「宙海创世礼」终极异象：永久跃升至 5.0x 修为 / 5.5x 灵石 / 1.8x 仙玉 / +10% 暴击，赠 10 秘宝 + 100 颗宙海永恒丹 + 至宝灵宠双重高阶寻缘 + 10 分钟超脱真意 (×3 修为)！',
+    qiMult: 5.00,
+    stoneMult: 5.50,
+    jadeMult: 1.80,
+    critAdd: 0.10,
+    karmaMult: 2.60,
+    baseJadeReward: 350,
+    chestReward: 10,
+    pillReward: { id: 'p_zhouzun', name: '宙海永恒丹', count: 100 },
+    buffLabel: '👑 超脱真意 ×3修为',
+    buffMult: 3.0,
+    buffSec: 600,
+    relicBoost: 5,
+    petBoost: 5
+  }
 ];
 
 // 本命法宝（17阶 — 前期至终极每两个大境界必有强力新法宝！）

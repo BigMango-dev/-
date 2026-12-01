@@ -18,12 +18,14 @@ function defaultState() {
     karma: 0,
     prestige: 0,
     ascended: false,
+    ascensionTier: 0,   // 0=人界, 1=仙界, 2=至高, 3=超脱
     realmIdx: 0,        // 0..20
     subIdx: 0,          // 0..3 (初期/中期/后期/大圆满)
     maxRealmEver: 0,    // 历史最高境界索引（用于混沌迷雾解锁记忆）
     qi: 0,
     totalTicks: 0,
     worldId: 'w_cangwu',
+    unlockedWorlds: ['w_cangwu'],
     artifactId: 'art_0',
     ownedArtifacts: ['art_0'],
     activePill: null,
@@ -88,6 +90,7 @@ function mergeState(parsed) {
     karma: safeNum(p.karma, 0, 0),
     prestige: Math.floor(safeNum(p.prestige, 0, 0)),
     ascended: Boolean(p.ascended),
+    ascensionTier: Math.min(3, Math.floor(safeNum(p.ascensionTier, 0, 0))),
     realmIdx: Math.floor(safeNum(p.realmIdx, 0, 0)),
     subIdx: Math.min(3, Math.floor(safeNum(p.subIdx, 0, 0))),
     maxRealmEver: Math.floor(safeNum(p.maxRealmEver, safeNum(p.realmIdx, 0, 0), 0)),
@@ -134,6 +137,14 @@ function mergeState(parsed) {
   state.activeBuffs = Array.isArray(p.activeBuffs)
     ? p.activeBuffs.filter(b => b && typeof b === 'object' && Number(b.expiresAt) > nowTs)
     : [];
+  // 兼容旧存档：根据当前境界或旧 ascended 标记自动补齐飞升重数与已解锁界域
+  const inferredTier = state.realmIdx >= 21 ? 3 : (state.realmIdx >= 17 ? 2 : ((state.ascended || state.realmIdx >= 9) ? 1 : 0));
+  if (state.ascensionTier < inferredTier) state.ascensionTier = inferredTier;
+  state.ascended = state.ascensionTier >= 1;
+  const uw = Array.isArray(p.unlockedWorlds) ? p.unlockedWorlds.filter(id => WORLDS.some(w => w.id === id)) : [];
+  if (!uw.includes('w_cangwu')) uw.unshift('w_cangwu');
+  if (state.worldId && !uw.includes(state.worldId)) uw.push(state.worldId);
+  state.unlockedWorlds = uw;
   if (state.realmIdx > state.maxRealmEver) state.maxRealmEver = state.realmIdx;
   SPIRIT_PETS.forEach(pet => {
     state.pets[pet.id] = Math.min(PET_MAX_LEVEL, Math.floor(safeNum(state.pets[pet.id], 0, 0)));
@@ -299,8 +310,20 @@ function getBreakthroughChance() {
   return Math.max(0.001, Math.min(1.0, chance));
 }
 
+function getPendingAscensionStage() {
+  if (state.subIdx !== 3) return null;
+  const curTier = state.ascensionTier || 0;
+  return ASCENSION_STAGES.find(st => st.tier === curTier + 1 && st.fromRealmIdx === state.realmIdx) || null;
+}
+
+function getCurrentAscensionStats() {
+  const tier = state.ascensionTier || 0;
+  if (tier <= 0) return { qiMult: 1.0, stoneMult: 1.0, jadeMult: 1.0, critAdd: 0, karmaMult: 1.0 };
+  return ASCENSION_STAGES.find(st => st.tier === tier) || ASCENSION_STAGES[ASCENSION_STAGES.length - 1];
+}
+
 function isAtMortalPeak() {
-  return state.realmIdx === 8 && state.subIdx === 3 && !state.ascended;
+  return Boolean(getPendingAscensionStage());
 }
 
 function isAtSupremePeak() {
@@ -309,12 +332,12 @@ function isAtSupremePeak() {
 
 function canBreakthrough() {
   if (isAtSupremePeak()) return false;
-  if (isAtMortalPeak()) return false; // 渡劫大圆满需触发飞升仪式
+  if (getPendingAscensionStage()) return false; // 渡劫/大罗/界尊大圆满需触发对应飞升仪式
   return state.qi >= getQiRequired();
 }
 
 function canAscendNow() {
-  return isAtMortalPeak() && state.qi >= getQiRequired();
+  return Boolean(getPendingAscensionStage()) && state.qi >= getQiRequired();
 }
 
 function getCooldownSeconds() {
@@ -618,7 +641,7 @@ function getQiMultiplier() {
   const petB = getPetBonuses();
   const relB = getRelicBonuses();
   const linearPerm = 1 + state.prestige * 0.20 + state.karmaPerks.k_qi * 0.25 + pb.qi + petB.qi + relB.qiAdd + getVeinBonuses().qi;
-  const ascendMult = state.ascended ? 1.50 : 1.0;
+  const ascendMult = getCurrentAscensionStats().qiMult;
   return art.qiMult * (pill ? pill.qiMult : 1) * linearPerm * ascendMult * relB.qiMult * pb.qiMult * getActiveEventQiMult();
 }
 
@@ -629,7 +652,7 @@ function getStoneMultiplier() {
   const petB = getPetBonuses();
   const relB = getRelicBonuses();
   const linearPerm = 1 + state.prestige * 0.25 + state.karmaPerks.k_stone * 0.30 + pb.stone + petB.stone + relB.stoneAdd + getVeinBonuses().stone;
-  const ascendMult = state.ascended ? 1.60 : 1.0;
+  const ascendMult = getCurrentAscensionStats().stoneMult;
   return art.stoneMult * (pill ? pill.stoneMult : 1) * linearPerm * ascendMult * relB.stoneMult * pb.stoneMult;
 }
 
@@ -637,7 +660,7 @@ function getJadeMultiplier() {
   const pb = getPhysiqueBonuses();
   const petB = getPetBonuses();
   const relB = getRelicBonuses();
-  return (1 + state.karmaPerks.k_jade * 0.20 + pb.jade + petB.jade + relB.jadeAdd) * relB.jadeMult * pb.jadeMult;
+  return (1 + state.karmaPerks.k_jade * 0.20 + pb.jade + petB.jade + relB.jadeAdd) * relB.jadeMult * pb.jadeMult * getCurrentAscensionStats().jadeMult;
 }
 
 function getKarmaOnReincarnate() {
@@ -645,7 +668,7 @@ function getKarmaOnReincarnate() {
   if (state.realmIdx < reqR) return 0;
   const pb = getPhysiqueBonuses();
   const relB = getRelicBonuses();
-  const ascMult = state.ascended ? 1.45 : 1.0;
+  const ascMult = getCurrentAscensionStats().karmaMult;
   const subMult = 1 + state.subIdx * 0.20;
   const rawBase = 4 * Math.pow(1.52, Math.max(0, state.realmIdx - 4)) * subMult * ascMult;
   const base = Math.floor(Math.min(1e280, Number.isFinite(rawBase) ? rawBase : 1e280));
@@ -655,7 +678,8 @@ function getKarmaOnReincarnate() {
 }
 
 function getNextRealmLabel() {
-  if (isAtMortalPeak()) return '⚡ 待渡劫飞升仙界';
+  const pend = getPendingAscensionStage();
+  if (pend) return `${pend.icon} 待${pend.btnLabel}`;
   if (state.subIdx < 3) return `${getRealm().name} · ${SUB_REALMS[state.subIdx + 1]}`;
   const next = getRealmByIdx(state.realmIdx + 1);
   return `${next.name} · 初期`;

@@ -288,7 +288,7 @@ function performMeditate(silent = false, batchScale = 1) {
   const phB = getPhysiqueBonuses();
   const petB = getPetBonuses();
   const relB = getRelicBonuses();
-  const critChance = Math.min(0.92, (hasBlood ? 0.22 : 0.05) + phB.critAdd + petB.crit + relB.critAdd);
+  const critChance = Math.min(0.95, (hasBlood ? 0.22 : 0.05) + phB.critAdd + petB.crit + relB.critAdd + getCurrentAscensionStats().critAdd);
   const isCrit = Math.random() < critChance;
   const critMult = isCrit ? ((hasBlood ? 2.1 : 1.8) + phB.critMultAdd + relB.critMultAdd) : 1.0;
 
@@ -532,15 +532,16 @@ function attemptBreakthrough(isAuto = false, silent = false) {
   return true;
 }
 
-// 渡劫飞升仙界（需渡过「九重飞升天门仙劫」，几率同大境界破境，渡过赠送新境修为！）
+// 三重飞升仪式（仙界 / 至高 / 超脱 — 每次飞升渡专属天劫并触发独一无二的特别事件与馈赠！）
 function attemptAscension(isAuto = false, silent = false) {
-  if (!canAscendNow()) {
-    if (!isAuto && !silent) showToast('需达到「渡劫期 · 大圆满」且修为圆满方可渡劫飞升！', 'amber');
+  const stage = getPendingAscensionStage();
+  if (!stage || state.qi < getQiRequired()) {
+    if (!isAuto && !silent) showToast('需达到对应大圆满境界且修为蓄满方可引动飞升天劫！', 'amber');
     return false;
   }
   const req = getQiRequired();
   const chance = getBreakthroughChance();
-  const tribName = getTribulationName(9);
+  const tribName = getTribulationName(stage.toRealmIdx);
 
   if (Math.random() >= chance) {
     const lossRatio = getBreakthroughFailLossRatio();
@@ -551,10 +552,10 @@ function attemptAscension(isAuto = false, silent = false) {
         playBreakthroughSound('fail');
         showBreakthroughAnimation({
           type: 'fail',
-          kicker: `🌩️ 飞升天劫 · 「${tribName}」受阻`,
+          kicker: `🌩️ ${stage.btnLabel}受阻 · 「${tribName}」`,
           icon: '🌩️',
-          title: '飞升渡劫失败 · 灵气溃散',
-          subtitle: '天门雷火无情，未能冲破仙凡壁垒！建议继续积累轮回与逆天体质后再引天劫！',
+          title: `${stage.btnLabel}失败 · 灵气溃散`,
+          subtitle: '天地法则威压无情，未能冲破界域壁垒！建议继续积累轮回与逆天体质后再引飞升天劫！',
           rewards: [
             `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
             `当前渡劫成功率：${(chance * 100).toFixed(1)}%`
@@ -574,40 +575,63 @@ function attemptAscension(isAuto = false, silent = false) {
     return false;
   }
 
+  // 飞升成功！
   state.qi = Math.max(0, state.qi - req);
-  state.ascended = true;
+  state.ascensionTier = stage.tier;
+  state.ascended = state.ascensionTier >= 1;
   state.btPity = 0;
-  state.realmIdx = 9; // 人仙
+  state.realmIdx = stage.toRealmIdx;
   state.subIdx = 0;
   if (state.realmIdx > state.maxRealmEver) state.maxRealmEver = state.realmIdx;
-  state.worldId = 'w_penglai';
 
-  const tribBonusPct = Math.max(0.10, 0.50 - (9 - 4) * 0.018); // 41.0%
-  const newReq = getQiRequired(9, 0);
+  // 雷劫淬体修为馈赠 (50% -> 10% 递减)
+  const tribBonusPct = Math.max(0.10, 0.50 - (stage.toRealmIdx - 4) * 0.018);
+  const newReq = getQiRequired(stage.toRealmIdx, 0);
   const tribBonusQi = Math.floor(newReq * tribBonusPct);
   state.qi = Math.min(Math.floor(newReq * 1.25), state.qi + tribBonusQi);
 
-  const jadeReward = Math.round(35 * getJadeMultiplier());
+  // ========== 每次飞升触发专属【特别事件与奇遇馈赠】 ==========
+  const jadeReward = Math.round(stage.baseJadeReward * getJadeMultiplier());
   state.jade += jadeReward;
+  state.chests += stage.chestReward;
+  if (stage.pillReward) {
+    state.pills[stage.pillReward.id] = (state.pills[stage.pillReward.id] || 0) + stage.pillReward.count;
+    if (!state.activePill) state.activePill = stage.pillReward.id;
+  }
+  addTimedBuff(`buff_asc_${stage.tier}`, stage.buffLabel, stage.buffMult, stage.buffSec, false);
+
+  if (stage.relicBoost > 0) rollRelicDrops(2, silent, stage.relicBoost);
+  if (stage.petBoost > 0) rollPetDrops(2, silent, stage.petBoost);
 
   if (!silent) {
     playBreakthroughSound('ascend');
+    const rewards = [
+      `✨ 特别事件：${stage.eventTitle}`,
+      `🌩️ 渡劫淬体 +${(tribBonusPct * 100).toFixed(1)}% 新境修为`,
+      `+${fmt(jadeReward)} 💎 仙玉`,
+      `+${stage.chestReward} 🎁 机缘秘宝`,
+      `${stage.buffLabel} (${Math.round(stage.buffSec / 60)}分钟)`
+    ];
+    if (stage.pillReward) {
+      rewards.push(`+${stage.pillReward.count} 💊 ${stage.pillReward.name}`);
+    }
+    rewards.push(`永久 ${stage.qiMult}x 修为 / ${stage.stoneMult}x 灵石`);
+
     showBreakthroughAnimation({
       type: 'ascend',
-      kicker: `🌩️ 成功渡过「${tribName}」 · 褪凡成仙`,
-      icon: '⛩️',
-      customSvg: typeof getCultivatorAvatarSVG === 'function' ? getCultivatorAvatarSVG(9, 108, 0) : null,
-      title: '白日飞升 · 步入人仙',
-      subtitle: '褪去凡胎，初凝仙元！解锁仙界圣域，永久获得 +50% 仙灵修为与 +60% 灵石转化！',
-      rewards: [
-        `🌩️ 渡劫淬体 +${(tribBonusPct * 100).toFixed(1)}% 人仙修为`,
-        `+${fmt(jadeReward)} 💎 仙玉`,
-        '解锁蓬莱仙域',
-        '领悟《长生人仙诀》双功法'
-      ]
+      kicker: `🌩️ 成功渡过「${tribName}」 · ${stage.eventTitle}`,
+      icon: stage.icon,
+      customSvg: typeof getCultivatorAvatarSVG === 'function' ? getCultivatorAvatarSVG(stage.toRealmIdx, 108, 0) : null,
+      title: stage.title,
+      subtitle: stage.subtitle,
+      rewards
     });
 
-    addLog(`⛩️ <span class="feed-fuchsia">${isAuto ? '[自动] ' : ''}白日飞升仙界！</span>成功渡过「${tribName}」，踏入 <span class="feed-strong">人仙 · 初期</span> 并获雷劫淬体 <span class="feed-strong">+${fmt(tribBonusQi)} 修为</span>！`, 'major');
+    const newRealmName = getRealmByIdx(stage.toRealmIdx).name;
+    addLog(
+      `${stage.icon} <span class="feed-fuchsia">${isAuto ? '[自动] ' : ''}${stage.title}！</span>成功渡过「${tribName}」踏入 <span class="feed-strong">${newRealmName} · 初期</span>，触发特别异象 <span class="feed-amber">「${stage.eventTitle}」</span>：获 +${fmt(jadeReward)} 仙玉、+${stage.chestReward} 秘宝与 ${Math.round(stage.buffSec / 60)} 分钟修为狂飙！`,
+      'major'
+    );
     saveGame(false);
     hudDirty = true;
     flushHUD();
@@ -634,12 +658,14 @@ function doReincarnate() {
   state.prestige++;
   state.karma += gain;
   state.ascended = false;
+  state.ascensionTier = 0;
   state.btPity = 0;
   state.realmIdx = 0;
   state.subIdx = 0;
   state.qi = 0;
   state.stones = 0;
   state.worldId = 'w_cangwu';
+  state.unlockedWorlds = ['w_cangwu'];
   state.artifactId = 'art_0';
   state.ownedArtifacts = ['art_0'];
   state.activePill = null;
