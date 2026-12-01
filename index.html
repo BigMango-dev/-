@@ -23,7 +23,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="styles.css?v=27" />
+  <link rel="stylesheet" href="styles.css?v=29" />
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
   <!-- 全屏仙气氛围层（仙界后展现流云、金辉灵点与星芒） -->
@@ -66,7 +66,7 @@
         </div>
         <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-xian-850 border border-cyan-500/30 text-xs font-bold" title="调息周期">
           <span>⚡</span>
-          <span id="ui-cd-stat" class="text-cyan-300 font-mono">1.80s</span>
+          <span id="ui-cd-stat" class="text-cyan-300 font-mono">5.00s</span>
         </div>
         <div class="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-xian-850 border border-teal-500/30 text-xs font-bold" title="寿元">
           <span>⏳</span>
@@ -157,7 +157,7 @@
           <div>
             <div class="flex items-center justify-between text-[11px] sm:text-xs mb-1">
               <span class="font-bold text-slate-400">吐纳调息</span>
-              <span id="cooldown-timer-text" class="font-mono font-bold text-teal-300">就绪 (1.80s)</span>
+              <span id="cooldown-timer-text" class="font-mono font-bold text-teal-300">就绪 (5.00s)</span>
             </div>
             <div class="w-full h-2.5 bg-xian-950 rounded-full overflow-hidden border border-slate-800">
               <div id="cooldown-bar-fill" class="cd-gpu-bar h-full w-full bg-gradient-to-r from-teal-400 via-cyan-400 to-amber-300" style="transform: scaleX(1);"></div>
@@ -459,12 +459,12 @@
   </div>
 
   <!-- 核心模块化脚本 -->
-  <script defer src="data.js?v=27"></script>
-  <script defer src="state.js?v=27"></script>
-  <script defer src="engine.js?v=27"></script>
-  <script defer src="ui.js?v=27"></script>
-  <script defer src="main.js?v=27"></script>
+  <script defer src="data.js?v=29"></script>
+  <script defer src="state.js?v=29"></script>
+  <script defer src="engine.js?v=29"></script>
+  <script defer src="ui.js?v=29"></script>
+  <script defer src="main.js?v=29"></script>
   <!-- Firebase 游客/Google 单弹窗登录 + 独立修仙云存档与诸天金榜 -->
-  <script type="module" src="firebase.js?v=27"></script>
+  <script type="module" src="firebase.js?v=29"></script>
 </body>
 </html>

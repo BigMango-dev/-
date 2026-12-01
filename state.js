@@ -228,11 +228,11 @@ function getReincarnateReqRealm(prestige = state.prestige) {
 }
 
 function getQiRealmDifficultyMult(r) {
-  if (r <= 3)  return 0.35 * Math.pow(1.35, r);      // 炼气~元婴：前期轻快平滑
-  if (r <= 8)  return 1.25 * Math.pow(1.42, r - 4);  // 化神~渡劫：中前期温和过渡
-  if (r <= 16) return 18.0 * Math.pow(1.35, r - 9);
-  if (r <= 20) return 600.0 * Math.pow(2.20, r - 17);
-  return 25000.0 * Math.pow(3.20, Math.min(45, r - 21));
+  if (r <= 3)  return 0.35 * Math.pow(1.55, r);      // 炼气~元婴：前期平滑但每破大境均有明显跃升
+  if (r <= 8)  return 2.20 * Math.pow(1.90, r - 4);  // 化神~渡劫：每破大境修为门槛大幅拔高
+  if (r <= 16) return 65.0 * Math.pow(2.15, r - 9);  // 仙界：境境如天堑
+  if (r <= 20) return 55000.0 * Math.pow(2.85, r - 17);
+  return 6.0e6 * Math.pow(3.80, Math.min(45, r - 21));
 }
 
 // 当前小境界所需修为：前期轻快，仙界/至高/超脱呈断崖式跃升以消化高阶乘区
@@ -342,13 +342,29 @@ function canAscendNow() {
   return Boolean(getPendingAscensionStage()) && state.qi >= getQiRequired();
 }
 
+function getCurrentRealmSpeedArtCut() {
+  const r = REALMS[Math.min(REALMS.length - 1, Math.max(0, state.realmIdx || 0))];
+  if (!r || !r.arts) return 0;
+  let cut = 0;
+  for (const a of r.arts) {
+    if (a.cdCutPerLv > 0) {
+      const lv = Math.min(a.maxLv || 10, state.arts[a.id] || 0);
+      cut += lv * a.cdCutPerLv;
+    }
+  }
+  return Math.min(2.50, cut);
+}
+
 function getCooldownSeconds() {
-  const base = 1.80;
+  const base = 5.00; // 每次突破大境界重置至最高 5.00s（仅当前大境的提速功法生效，最高 -2.50s）
+  const speedArtCut = getCurrentRealmSpeedArtCut();
+  const karmaSpeedCut = (state.karmaPerks.k_speed || 0) * 0.20;
   const artCut = getArtifact().cdCut;
   const daoCut = getPhysiqueBonuses().cdCut;
   const extraCut = getPetBonuses().cdCut + getRelicBonuses().cdCut;
-  const hardFloor = Math.max(0.20, 0.60 - state.karmaPerks.k_speed * 0.04);
-  return Math.max(hardFloor, base - artCut - daoCut - extraCut);
+  const hardFloor = Math.max(0.20, 0.60 - (state.karmaPerks.k_speed || 0) * 0.04);
+  const raw = base - speedArtCut - karmaSpeedCut - artCut - daoCut - extraCut;
+  return Math.min(5.00, Math.max(hardFloor, raw));
 }
 
 // 血脉排斥递增公式：仙玉 4^(已觉醒体质数)，前六体道果 2.4^(已觉醒体质数)，三大终极圣体采用专属高阶道果门槛
