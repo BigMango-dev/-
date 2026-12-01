@@ -228,18 +228,20 @@ function getReincarnateReqRealm(prestige = state.prestige) {
 }
 
 function getQiRealmDifficultyMult(r) {
-  if (r <= 3)  return 1.5 * Math.pow(1.25, r);
-  if (r <= 8)  return 3.5 * Math.pow(1.30, r - 4);
+  if (r <= 3)  return 0.35 * Math.pow(1.35, r);      // 炼气~元婴：前期轻快平滑
+  if (r <= 8)  return 1.25 * Math.pow(1.42, r - 4);  // 化神~渡劫：中前期温和过渡
   if (r <= 16) return 18.0 * Math.pow(1.35, r - 9);
   if (r <= 20) return 600.0 * Math.pow(2.20, r - 17);
   return 25000.0 * Math.pow(3.20, Math.min(45, r - 21));
 }
 
-// 当前小境界所需修为：前期温和，仙界/至高/超脱呈断崖式跃升以消化高阶乘区
+// 当前小境界所需修为：前期轻快，仙界/至高/超脱呈断崖式跃升以消化高阶乘区
 function getQiRequired(realmIdx = state.realmIdx, subIdx = state.subIdx) {
   const r = getRealmByIdx(realmIdx);
-  let subScales = [1.0, 2.5, 5.5, 12.0];   // 人界
-  if (realmIdx >= 21) {
+  let subScales = [1.0, 2.5, 5.5, 12.0];   // 人界后期（化神~渡劫）
+  if (realmIdx <= 3) {
+    subScales = [1.0, 2.0, 4.0, 8.0];      // 人界前期（炼气~元婴）：小境跨度放缓
+  } else if (realmIdx >= 21) {
     subScales = [1.0, 8.0, 45.0, 200.0];   // 超脱/终极绝壁
   } else if (realmIdx >= 17) {
     subScales = [1.0, 5.5, 22.0, 80.0];    // 至高天堑
