@@ -536,3 +536,45 @@ body.theme-supreme .bg-xian-900 {
 .hud-delta-loss {
   animation: hudLossShake 0.85s ease-out;
 }
+
+/* ==================== 渡雷劫全屏异象与狂点抗劫动画 ==================== */
+@keyframes tribBoltFlash {
+  0%   { opacity: 0; transform: scaleY(0.2); filter: brightness(2.2); }
+  12%  { opacity: 1; transform: scaleY(1.05); filter: brightness(2.5); }
+  28%  { opacity: 0.25; transform: scaleY(1); }
+  42%  { opacity: 0.95; transform: scaleY(1.02); filter: brightness(2); }
+  70%  { opacity: 0.35; }
+  100% { opacity: 0; transform: scaleY(1); }
+}
+@keyframes tribBoltLoop {
+  0%, 100% { opacity: 0.12; transform: scaleY(0.85) translateX(0px); }
+  10%      { opacity: 1;    transform: scaleY(1.06) translateX(-3px); filter: drop-shadow(0 0 14px #fde047); }
+  18%      { opacity: 0.25; transform: scaleY(0.95) translateX(2px); }
+  26%      { opacity: 0.92; transform: scaleY(1.03) translateX(-2px); filter: drop-shadow(0 0 18px #c084fc); }
+  45%      { opacity: 0.08; }
+}
+@keyframes tribCloudPulse {
+  0%, 100% { transform: scale(1) translateY(0px); opacity: 0.85; }
+  50%      { transform: scale(1.05) translateY(-3px); opacity: 1; }
+}
+@keyframes tribShieldPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.55; }
+  50%      { transform: scale(1.08); opacity: 1; }
+}
+@keyframes tribCounterArc {
+  0%   { opacity: 1; transform: translateY(12px) scale(0.75); }
+  100% { opacity: 0; transform: translateY(-48px) scale(1.25); }
+}
+@keyframes tribMashPop {
+  0%   { transform: scale(0.93); }
+  50%  { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+.trib-bolt-1 { transform-origin: top center; animation: tribBoltLoop 1.15s ease-in-out infinite; }
+.trib-bolt-2 { transform-origin: top center; animation: tribBoltLoop 1.35s ease-in-out 0.32s infinite; }
+.trib-bolt-3 { transform-origin: top center; animation: tribBoltLoop 1.05s ease-in-out 0.64s infinite; }
+.trib-cloud-anim { animation: tribCloudPulse 2.2s ease-in-out infinite; }
+.trib-shield-anim { transform-origin: center; animation: tribShieldPulse 1.1s ease-in-out infinite; }
+.trib-counter-burst { animation: tribCounterArc 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.trib-mash-hit { animation: tribMashPop 0.14s ease-out; }

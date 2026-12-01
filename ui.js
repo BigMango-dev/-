@@ -1425,21 +1425,29 @@ function flushHUD() {
     const pend = getPendingAscensionStage();
     const pctStr = `${(getBreakthroughChance() * 100).toFixed(1)}%`;
     const tribName = getTribulationName(pend.toRealmIdx);
-    DOM.btTopBtn.textContent = `${pend.icon} ${pend.btnLabel} (${pctStr})`;
+    const hasRescue = (state.tribFailStreak || 0) >= 3;
+    DOM.btTopBtn.textContent = hasRescue ? `🔥 逆天抗劫飞升 (${pctStr}+25%)` : `${pend.icon} ${pend.btnLabel} (${pctStr})`;
     DOM.btTopBtn.className = 'px-3.5 sm:px-5 py-2 rounded-xl font-black text-xs sm:text-sm tracking-wide transition shrink-0 bg-gradient-to-r from-fuchsia-500 via-amber-400 to-fuchsia-500 text-slate-950 border border-amber-200 breakthrough-ready-pulse';
-    DOM.btCardText.textContent = `渡「${tribName}」${pend.btnLabel} · 成功率 ${pctStr}`;
+    DOM.btCardText.textContent = hasRescue
+      ? `🔥 连败3次触发！点击开启10秒狂点抗劫「${tribName}」(最高+25%)`
+      : `渡「${tribName}」${pend.btnLabel} · 成功率 ${pctStr}`;
     DOM.dockBreakBtn.className = 'col-span-5 min-h-[48px] py-2 px-2 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1 breakthrough-ready-pulse';
   } else if (readyBreak) {
     const isNextMajor = state.subIdx === 3;
     const isThunder = isNextMajor && (state.realmIdx + 1) >= 4;
     const pctStr = `${(getBreakthroughChance() * 100).toFixed(1)}%`;
-    DOM.btTopBtn.textContent = isThunder ? `🌩️ 渡雷劫 (${pctStr})` : (isNextMajor ? `🌟 突破大境 (${pctStr})` : `⚡ 突破 (${pctStr})`);
+    const hasRescue = isThunder && (state.tribFailStreak || 0) >= 3;
+    DOM.btTopBtn.textContent = hasRescue
+      ? `🔥 逆天抗劫 (${pctStr}+25%)`
+      : (isThunder ? `🌩️ 渡雷劫 (${pctStr})` : (isNextMajor ? `🌟 突破大境 (${pctStr})` : `⚡ 突破 (${pctStr})`));
     DOM.btTopBtn.className = 'px-3.5 sm:px-5 py-2 rounded-xl font-black text-xs sm:text-sm tracking-wide transition shrink-0 bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 text-slate-950 border border-amber-200 breakthrough-ready-pulse';
-    DOM.btCardText.textContent = isThunder
-      ? `渡「${getTribulationName(state.realmIdx + 1)}」· 成功率 ${pctStr}`
-      : (isNextMajor
-        ? `冲击「${getRealmByIdx(state.realmIdx + 1).name}」· 成功率 ${pctStr}`
-        : `突破至「${getNextRealmLabel()}」· 成功率 ${pctStr}`);
+    DOM.btCardText.textContent = hasRescue
+      ? `🔥 连败3次触发！点击开启10秒狂点抗劫「${getTribulationName(state.realmIdx + 1)}」(最高+25%)`
+      : (isThunder
+        ? `渡「${getTribulationName(state.realmIdx + 1)}」· 成功率 ${pctStr}`
+        : (isNextMajor
+          ? `冲击「${getRealmByIdx(state.realmIdx + 1).name}」· 成功率 ${pctStr}`
+          : `突破至「${getNextRealmLabel()}」· 成功率 ${pctStr}`));
     DOM.dockBreakBtn.className = 'col-span-5 min-h-[48px] py-2 px-2 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1 breakthrough-ready-pulse';
   } else {
     DOM.btTopBtn.textContent = isAtSupremePeak() ? '👑 万界之巅' : '⚡ 突破境界';
@@ -2951,7 +2959,7 @@ function renderReincarnateTab(container) {
     </div>
   `;
 
-  container.querySelector('#btn-tab-ascend').onclick = attemptAscension;
+  container.querySelector('#btn-tab-ascend').onclick = () => attemptAscension(false, false);
   container.querySelector('#btn-tab-reincarnate').onclick = doReincarnate;
   container.querySelectorAll('[data-buy-mode]').forEach(btn => {
     btn.onclick = () => { buyMode = btn.dataset.buyMode; renderActiveTab(); };
@@ -3083,3 +3091,215 @@ function renderLeaderboardTab(container) {
 window.onLeaderboardUpdate = () => {
   if (activeTab === 'leaderboard') renderActiveTab();
 };
+
+
+// ==================== 🌩️ 渡雷劫全屏 Pop-Out & 连续3次失败10秒狂点抗劫控制器 ====================
+let tribQteActive = false;
+let tribMashHandler = null;
+
+function isTribulationQteActive() {
+  return tribQteActive;
+}
+
+function triggerTribulationMashKey() {
+  if (tribQteActive && typeof tribMashHandler === 'function') {
+    tribMashHandler();
+    return true;
+  }
+  return false;
+}
+
+function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, onResolve }) {
+  const overlay = document.getElementById('tribulation-overlay');
+  if (!overlay) {
+    if (typeof onResolve === 'function') onResolve(0);
+    return;
+  }
+
+  const streak = state.tribFailStreak || 0;
+  const isQte = streak >= 3;
+  const badge = document.getElementById('trib-badge');
+  const timerPill = document.getElementById('trib-timer-pill');
+  const avatarWrap = document.getElementById('trib-avatar-wrap');
+  const tapFx = document.getElementById('trib-tap-fx');
+  const titleEl = document.getElementById('trib-title');
+  const subEl = document.getElementById('trib-subtitle');
+  const baseEl = document.getElementById('trib-base-rate');
+  const bonusWrap = document.getElementById('trib-bonus-wrap');
+  const bonusEl = document.getElementById('trib-bonus-rate');
+  const totalEl = document.getElementById('trib-total-rate');
+  const barEl = document.getElementById('trib-progress-bar');
+  const qteBox = document.getElementById('trib-qte-controls');
+  const mashBtn = document.getElementById('btn-trib-mash');
+  const mashLbl = document.getElementById('btn-trib-mash-label');
+  const strikeNowBtn = document.getElementById('btn-trib-strike-now');
+  const flashEl = document.getElementById('trib-flash');
+  const cardEl = document.getElementById('trib-card');
+
+  if (avatarWrap && typeof getCultivatorAvatarSVG === 'function') {
+    avatarWrap.innerHTML = getCultivatorAvatarSVG(state.realmIdx, 96, state.subIdx);
+  }
+  if (tapFx) tapFx.innerHTML = '';
+
+  titleEl.textContent = `《${tribName}》`;
+  baseEl.textContent = `${(baseChance * 100).toFixed(1)}%`;
+
+  let finished = false;
+  let rafId = null;
+  let flashTimer = null;
+
+  function triggerLightningFlash() {
+    if (!flashEl || !cardEl) return;
+    flashEl.classList.remove('bt-anim-flash');
+    cardEl.classList.remove('pa-card-shake');
+    void flashEl.offsetWidth;
+    flashEl.classList.add('bt-anim-flash');
+    cardEl.classList.add('pa-card-shake');
+    if (typeof playThunderTribulationSound === 'function') {
+      playThunderTribulationSound('strike');
+    }
+  }
+
+  function finishTribulation(bonusChance) {
+    if (finished) return;
+    finished = true;
+    tribQteActive = false;
+    tribMashHandler = null;
+    if (rafId) cancelAnimationFrame(rafId);
+    if (flashTimer) clearInterval(flashTimer);
+    overlay.classList.add('hidden');
+    overlay.classList.remove('bt-anim-active');
+    if (typeof onResolve === 'function') onResolve(bonusChance);
+  }
+
+  overlay.classList.remove('hidden', 'bt-anim-active');
+  void overlay.offsetWidth;
+  overlay.classList.add('bt-anim-active');
+
+  if (!isQte) {
+    // 模式一：正常渡雷劫过场动画（约 2.2 秒，三波天雷淬体）
+    tribQteActive = false;
+    tribMashHandler = null;
+    badge.textContent = isAscend ? '⛩️ 飞升天劫 · 引雷淬体' : '🌩️ 九霄天劫 · 破境洗礼';
+    timerPill.textContent = '天雷降临中...';
+    subEl.textContent = `乌云压顶，九霄神雷正在凝聚！硬抗三波天雷即可${isAscend ? '白日飞升' : '突破大境'}（连续失败满3次将开启10秒狂点抗劫）`;
+    bonusWrap.classList.add('hidden');
+    qteBox.classList.add('hidden');
+    totalEl.textContent = `${(baseChance * 100).toFixed(1)}%`;
+    barEl.style.transform = 'scaleX(0)';
+
+    triggerLightningFlash();
+    const tStart = performance.now();
+    const durationMs = 2200;
+    let wave = 1;
+
+    function animNormal(now) {
+      if (finished) return;
+      const elapsed = now - tStart;
+      const p = Math.min(1, elapsed / durationMs);
+      barEl.style.transform = `scaleX(${p})`;
+      const rem = Math.max(0, (durationMs - elapsed) / 1000);
+      timerPill.textContent = `引雷淬体 ${rem.toFixed(1)}s`;
+
+      if (wave === 1 && elapsed >= 750) {
+        wave = 2;
+        subEl.textContent = '⚡ 第二重紫霄神雷轰落！气海剧震，全力守住道心！';
+        triggerLightningFlash();
+      } else if (wave === 2 && elapsed >= 1500) {
+        wave = 3;
+        subEl.textContent = '🌩️ 最后一重灭世劫雷降临！成败在此一举！';
+        triggerLightningFlash();
+      }
+
+      if (elapsed >= durationMs) {
+        finishTribulation(0);
+      } else {
+        rafId = requestAnimationFrame(animNormal);
+      }
+    }
+    rafId = requestAnimationFrame(animNormal);
+  } else {
+    // 模式二：连续3次渡劫失败 -> 10秒狂点抗劫 QTE（最高 +25.0% 几率）
+    tribQteActive = true;
+    let mashCount = 0;
+    const MAX_BONUS = 0.25;
+    const PER_TAP = 0.005; // 50次达满额 +25.0%
+
+    badge.textContent = `🔥 连败${streak}次 · 逆天抗劫`;
+    timerPill.textContent = '10.0s';
+    subEl.textContent = '连续 3 次渡劫受阻，激发潜能！10 秒内疯狂点击下方按钮（或连按空格）抗衡天雷，最高额外增加 +25.0% 渡劫成功率！';
+    bonusWrap.classList.remove('hidden');
+    qteBox.classList.remove('hidden');
+    strikeNowBtn.classList.add('hidden');
+
+    function updateQteStats() {
+      const bonus = Math.min(MAX_BONUS, mashCount * PER_TAP);
+      const total = Math.min(1.0, baseChance + bonus);
+      bonusEl.textContent = `+${(bonus * 100).toFixed(1)}%`;
+      totalEl.textContent = `${(total * 100).toFixed(1)}%`;
+      mashLbl.textContent = bonus >= MAX_BONUS
+        ? `⚡ 抗劫之力已满 (+25.0% · 已按 ${mashCount} 次)`
+        : `⚡ 狂点运转功法 · 抗衡天雷！(已按 ${mashCount} 次 · +${(bonus * 100).toFixed(1)}%)`;
+      if (bonus >= MAX_BONUS) {
+        strikeNowBtn.classList.remove('hidden');
+      }
+      return bonus;
+    }
+    updateQteStats();
+
+    function handleMash() {
+      if (finished || !tribQteActive) return;
+      mashCount++;
+      const bonus = updateQteStats();
+      if (typeof playThunderTribulationSound === 'function') {
+        playThunderTribulationSound('tap', Math.min(50, mashCount));
+      }
+      mashBtn.classList.remove('trib-mash-hit');
+      void mashBtn.offsetWidth;
+      mashBtn.classList.add('trib-mash-hit');
+
+      if (tapFx) {
+        const spark = document.createElement('div');
+        spark.className = 'trib-counter-burst absolute px-2.5 py-0.5 rounded-full bg-amber-400/30 border border-amber-200/80 text-amber-100 font-mono font-black text-xs';
+        spark.style.left = `${35 + Math.random() * 30}%`;
+        spark.style.top = `${42 + Math.random() * 20}%`;
+        spark.textContent = bonus >= MAX_BONUS ? '⚡ MAX +25%!' : '⚡ +0.5% 抗劫';
+        tapFx.appendChild(spark);
+        while (tapFx.children.length > 6) tapFx.firstChild.remove();
+        setTimeout(() => spark.remove(), 460);
+      }
+    }
+
+    tribMashHandler = handleMash;
+    mashBtn.onclick = handleMash;
+    strikeNowBtn.onclick = () => {
+      const bonus = Math.min(MAX_BONUS, mashCount * PER_TAP);
+      finishTribulation(bonus);
+    };
+
+    triggerLightningFlash();
+    flashTimer = setInterval(() => {
+      if (!finished) triggerLightningFlash();
+    }, 2400);
+
+    const tStart = performance.now();
+    const durationMs = 10000;
+
+    function animQte(now) {
+      if (finished) return;
+      const elapsed = now - tStart;
+      const rem = Math.max(0, (durationMs - elapsed) / 1000);
+      const ratio = Math.max(0, Math.min(1, rem / 10));
+      timerPill.textContent = `剩余 ${rem.toFixed(1)}s`;
+      barEl.style.transform = `scaleX(${ratio})`;
+
+      if (elapsed >= durationMs) {
+        const bonus = Math.min(MAX_BONUS, mashCount * PER_TAP);
+        finishTribulation(bonus);
+      } else {
+        rafId = requestAnimationFrame(animQte);
+      }
+    }
+    rafId = requestAnimationFrame(animQte);
+  }
+}

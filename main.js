@@ -319,6 +319,7 @@ DOM.sfxBtn.onclick = () => {
 document.addEventListener('keydown', e => {
   if (e.code === 'Space' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
     e.preventDefault();
+    if (typeof triggerTribulationMashKey === 'function' && triggerTribulationMashKey()) return;
     attemptManualMeditate();
   }
 });

@@ -36,6 +36,59 @@ function playBreakthroughSound(type = 'minor') {
   } catch (_) {}
 }
 
+function playThunderTribulationSound(mode = 'strike', tapLevel = 1) {
+  if (!state.sfxEnabled) return;
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    if (!audioCtx) audioCtx = new AudioContext();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+
+    if (mode === 'tap') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      const freq = 320 + Math.min(50, tapLevel) * 14;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.35, now + 0.09);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+      return;
+    }
+
+    // 雷劫轰鸣 + 高压电弧炸裂音效
+    const bass = audioCtx.createOscillator();
+    const bassGain = audioCtx.createGain();
+    bass.type = 'sawtooth';
+    bass.frequency.setValueAtTime(115, now);
+    bass.frequency.exponentialRampToValueAtTime(38, now + 0.55);
+    bassGain.gain.setValueAtTime(0.14, now);
+    bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+    bass.connect(bassGain);
+    bassGain.connect(audioCtx.destination);
+    bass.start(now);
+    bass.stop(now + 0.62);
+
+    [880, 1240, 660, 1480].forEach((f, idx) => {
+      const spark = audioCtx.createOscillator();
+      const sg = audioCtx.createGain();
+      spark.type = 'square';
+      spark.frequency.setValueAtTime(f, now + idx * 0.045);
+      sg.gain.setValueAtTime(0.045, now + idx * 0.045);
+      sg.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.045 + 0.09);
+      spark.connect(sg);
+      sg.connect(audioCtx.destination);
+      spark.start(now + idx * 0.045);
+      spark.stop(now + idx * 0.045 + 0.10);
+    });
+  } catch (_) {}
+}
+
 
 // 9 大逆天体质专属觉醒音效（最后三大圣体自带史诗级交响和弦）
 function playPhysiqueSound(phId) {
@@ -383,8 +436,11 @@ function performMeditate(silent = false, batchScale = 1) {
   hudDirty = true;
 }
 
-// 突破境界（化神及以上的大境界突破必须渡过专属雷劫；渡过雷劫额外赠送 50%->10% 新境修为！）
+let tribulationInProgress = false;
+
+// 突破境界（化神及以上的大境界突破必须渡过专属雷劫；手动画出渡劫雷电Pop-Out，连续3次失败触发10秒狂点抗劫！）
 function attemptBreakthrough(isAuto = false, silent = false) {
+  if (tribulationInProgress) return false;
   if (canAscendNow()) {
     return attemptAscension(isAuto, silent);
   }
@@ -394,43 +450,157 @@ function attemptBreakthrough(isAuto = false, silent = false) {
   }
 
   const req = getQiRequired();
-  const chance = getBreakthroughChance();
+  const baseChance = getBreakthroughChance();
   const isNextMajor = state.subIdx === 3;
   const targetRealmIdx = isNextMajor ? (state.realmIdx + 1) : state.realmIdx;
   const isThunderTrib = isNextMajor && targetRealmIdx >= 4;
   const tribName = isThunderTrib ? getTribulationName(targetRealmIdx) : null;
 
-  // 破境 / 渡雷劫失败判定
-  if (Math.random() >= chance) {
-    const lossRatio = getBreakthroughFailLossRatio();
-    const lostQi = Math.floor(req * lossRatio);
-    state.qi = Math.max(0, state.qi - lostQi);
+  const finalizeBreakthrough = (bonusChance = 0) => {
+    const chance = Math.min(1.0, baseChance + bonusChance);
+    const bonusTag = bonusChance > 0 ? `（含狂点抗劫 +${(bonusChance * 100).toFixed(1)}%）` : '';
 
-    if (!silent) {
-      if (!isAuto) {
-        playBreakthroughSound('fail');
-        showBreakthroughAnimation({
-          type: 'fail',
-          kicker: isThunderTrib ? `🌩️ 天劫降临 · 「${tribName}」渡劫失败` : (state.realmIdx >= 9 ? '九霄仙劫反噬 · 破境受阻' : '心魔扰动 · 冲击瓶颈失败'),
-          icon: '🌩️',
-          title: isThunderTrib ? `未渡过「${tribName}」` : '破境失败 · 灵气溃散',
-          subtitle: isThunderTrib
-            ? '九霄神雷轰落，肉身与元神受创！唯有觉醒更多「🧬 逆天体质」（尤其是终极三圣体）方可提升渡劫成功率！'
-            : '大道无情，境界壁垒坚如磐石！唯有觉醒「🧬 逆天体质」方可提升破境成功率！',
-          rewards: [
-            `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
-            `当前成功率：${(chance * 100).toFixed(1)}%`
-          ]
-        });
-      } else {
-        showToast(isThunderTrib
-          ? `🌩️ 自动渡「${tribName}」失败，灵气溃散 -${fmt(lostQi)}`
-          : `🌩️ 自动冲关失败（成功率 ${(chance * 100).toFixed(1)}%），灵气溃散 -${fmt(lostQi)}`, 'rose');
+    // 破境 / 渡雷劫失败判定
+    if (Math.random() >= chance) {
+      const lossRatio = getBreakthroughFailLossRatio();
+      const lostQi = Math.floor(req * lossRatio);
+      state.qi = Math.max(0, state.qi - lostQi);
+
+      if (isThunderTrib) {
+        state.tribFailStreak = (state.tribFailStreak || 0) + 1;
+        // 若开启了自动破境且刚满3次连败，自动暂停以便玩家手动触发10秒狂点抗劫
+        if (isAuto && !silent && state.tribFailStreak >= 3) {
+          state.autoBreakthrough = false;
+          showToast('🔥 已连续3次渡劫失败！已暂停自动破境，请点击「逆天抗劫」开启10秒狂点助威！', 'amber');
+        }
       }
 
+      if (!silent) {
+        const streakNow = state.tribFailStreak || 0;
+        if (!isAuto) {
+          playBreakthroughSound('fail');
+          const rescueHint = isThunderTrib
+            ? (streakNow >= 3
+                ? `🔥 已连续 ${streakNow} 次渡劫失败！下次蓄满修为点击「逆天抗劫」，将开启 10 秒狂点抗衡天雷（最高 +25% 成功率）！`
+                : `九霄神雷轰落，肉身与元神受创！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`)
+            : '大道无情，境界壁垒坚如磐石！唯有觉醒「🧬 逆天体质」方可提升破境成功率！';
+          showBreakthroughAnimation({
+            type: 'fail',
+            kicker: isThunderTrib ? `🌩️ 天劫降临 · 「${tribName}」渡劫失败 (${streakNow}/3)` : (state.realmIdx >= 9 ? '九霄仙劫反噬 · 破境受阻' : '心魔扰动 · 冲击瓶颈失败'),
+            icon: '🌩️',
+            title: isThunderTrib ? `未渡过「${tribName}」` : '破境失败 · 灵气溃散',
+            subtitle: rescueHint,
+            rewards: [
+              `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
+              `本次渡劫率：${(chance * 100).toFixed(1)}%${bonusTag}`
+            ]
+          });
+        } else {
+          showToast(isThunderTrib
+            ? `🌩️ 自动渡「${tribName}」失败 (${streakNow}/3)，灵气溃散 -${fmt(lostQi)}`
+            : `🌩️ 自动冲关失败（成功率 ${(chance * 100).toFixed(1)}%），灵气溃散 -${fmt(lostQi)}`, 'rose');
+        }
+
+        addLog(
+          `🌩️ <span class="feed-strong">${isAuto ? '[自动] ' : ''}${isThunderTrib ? `渡「${tribName}」失败` : `冲击「${getNextRealmLabel()}」失败`}</span>（成功率 ${(chance * 100).toFixed(1)}%${bonusTag}）：灵气溃散 <span class="feed-amber">-${fmt(lostQi)}</span>！`,
+          'break'
+        );
+
+        saveGame(false);
+        hudDirty = true;
+        flushHUD();
+        renderActiveTab();
+      } else {
+        hudDirty = true;
+      }
+      return false;
+    }
+
+    // 破境 / 渡雷劫成功！
+    state.qi = Math.max(0, state.qi - req);
+    state.btPity = 0;
+  state.tribFailStreak = 0;
+    if (isThunderTrib) state.tribFailStreak = 0;
+
+    let isMajor = false;
+    let unlockedArtNames = [];
+
+    if (state.subIdx < 3) {
+      state.subIdx++;
+    } else {
+      state.realmIdx++;
+      state.subIdx = 0;
+      isMajor = true;
+      if (state.realmIdx > state.maxRealmEver) {
+        state.maxRealmEver = state.realmIdx;
+      }
+      const _newR = getRealmByIdx(state.realmIdx);
+      if (_newR.arts && _newR.arts.length) {
+        unlockedArtNames = _newR.arts.map(a => a.name);
+      }
+    }
+
+    const r = getRealm();
+    const fullRealmName = `${r.name} · ${SUB_REALMS[state.subIdx]}`;
+    const jadeReward = Math.max(1, Math.round((isMajor ? (4 + state.realmIdx * 2) : (1 + Math.floor(state.realmIdx * 0.6))) * getJadeMultiplier()));
+    const stoneBonus = Math.round(req * 0.12 * Math.sqrt(getStoneMultiplier()));
+
+    state.jade += jadeReward;
+    state.stones += stoneBonus;
+
+    // 🌩️ 渡过化神及以上大境界雷劫：额外赠送新境界初期修为的 50% -> 10%（随境界提升递减）
+    let tribBonusPct = 0;
+    let tribBonusQi = 0;
+    if (isThunderTrib) {
+      tribBonusPct = Math.max(0.10, 0.50 - (state.realmIdx - 4) * 0.018);
+      const newReq = getQiRequired(state.realmIdx, 0);
+      tribBonusQi = Math.floor(newReq * tribBonusPct);
+      state.qi = Math.min(Math.floor(newReq * 1.25), state.qi + tribBonusQi);
+    }
+
+    if (!silent) {
+      const rewards = [
+        `+${fmt(jadeReward)} 💎 仙玉`,
+        `+${fmt(stoneBonus)} 🪙 灵石`,
+        `寿元：${r.lifespan}`
+      ];
+      if (isThunderTrib) {
+        rewards.unshift(`🌩️ 渡过「${tribName}」赠 +${(tribBonusPct * 100).toFixed(1)}% 修为`);
+      }
+      if (bonusChance > 0) {
+        rewards.unshift(`⚡ 逆天抗劫助威 +${(bonusChance * 100).toFixed(1)}%`);
+      }
+      if (unlockedArtNames.length) {
+        rewards.push(`领悟三功法：《${unlockedArtNames.join('》/《')}》`);
+      }
+      if (isMajor) {
+        rewards.push(`⏳ 新境威压 · 吐纳重置为 ${getCooldownSeconds().toFixed(2)}s`);
+      }
+      if (isMajor && r.isEndless) {
+        rewards.push(`♾️ 无尽升阶 · 第 ${r.ascStep} 阶`);
+      }
+
+      if (!isAuto || isMajor) {
+        playBreakthroughSound(isMajor ? 'major' : 'minor');
+        showBreakthroughAnimation({
+          type: isMajor ? 'major' : 'minor',
+          kicker: isThunderTrib
+            ? `🌩️ 雷劫淬体 · 成功渡过「${tribName}」`
+            : ((isMajor && r.isEndless) ? `♾️ 打破极限 · 无尽升阶第 ${r.ascStep} 阶` : (isMajor ? '紫气东来 · 法相蜕变 · 大道破境' : '气海圆满 · 境界精进')),
+          icon: isThunderTrib ? '🌩️' : (isMajor ? '🌟' : '⚡'),
+          customSvg: typeof getCultivatorAvatarSVG === 'function' ? getCultivatorAvatarSVG(state.realmIdx, 102, state.subIdx) : null,
+          title: fullRealmName,
+          subtitle: r.desc,
+          rewards
+        });
+      } else {
+        showToast(`⚡ 自动破境成功：${fullRealmName} (+${fmt(jadeReward)}💎)`, 'amber');
+      }
+
+      const tribLog = isThunderTrib ? `，成功渡过 <span class="feed-fuchsia">「${tribName}」</span>${bonusTag} 获雷劫淬体 <span class="feed-strong">+${fmt(tribBonusQi)} 修为(${(tribBonusPct * 100).toFixed(1)}%)</span>` : '';
       addLog(
-        `🌩️ <span class="feed-strong">${isAuto ? '[自动] ' : ''}${isThunderTrib ? `渡「${tribName}」失败` : `冲击「${getNextRealmLabel()}」失败`}</span>（成功率 ${(chance * 100).toFixed(1)}%）：灵气溃散 <span class="feed-amber">-${fmt(lostQi)}</span>！`,
-        'break'
+        `${isMajor ? '🌟 <span class="feed-fuchsia">' + (isAuto ? '[自动] ' : '') + '大境界突破！</span>' : '⚡ <span class="feed-amber">' + (isAuto ? '[自动] ' : '') + '破境成功！</span>'}踏入 <span class="feed-strong">${fullRealmName}</span>${tribLog}，获 <span class="feed-emerald">+${fmt(jadeReward)} 仙玉</span>${unlockedArtNames.length ? `，领悟 <span class="feed-amber">《${unlockedArtNames[0]}》等三门功法</span>` : ''}！`,
+        isMajor ? 'major' : 'break'
       );
 
       saveGame(false);
@@ -440,134 +610,148 @@ function attemptBreakthrough(isAuto = false, silent = false) {
     } else {
       hudDirty = true;
     }
-    return false;
+    return true;
+  };
+
+  // 手动点击渡雷劫时弹出全屏雷电Pop-Out（连续失败满3次自动变为10秒狂点抗劫）
+  if (isThunderTrib && !isAuto && !silent && typeof showThunderTribulationPopout === 'function') {
+    tribulationInProgress = true;
+    showThunderTribulationPopout({
+      tribName,
+      baseChance,
+      isAscend: false,
+      onResolve: (bonusChance) => {
+        tribulationInProgress = false;
+        finalizeBreakthrough(bonusChance);
+      }
+    });
+    return true;
   }
 
-  // 破境 / 渡雷劫成功！
-  state.qi = Math.max(0, state.qi - req);
-  state.btPity = 0;
-
-  let isMajor = false;
-  let unlockedArtNames = [];
-
-  if (state.subIdx < 3) {
-    state.subIdx++;
-  } else {
-    state.realmIdx++;
-    state.subIdx = 0;
-    isMajor = true;
-    if (state.realmIdx > state.maxRealmEver) {
-      state.maxRealmEver = state.realmIdx;
-    }
-    const _newR = getRealmByIdx(state.realmIdx);
-    if (_newR.arts && _newR.arts.length) {
-      unlockedArtNames = _newR.arts.map(a => a.name);
-    }
-  }
-
-  const r = getRealm();
-  const fullRealmName = `${r.name} · ${SUB_REALMS[state.subIdx]}`;
-  const jadeReward = Math.max(1, Math.round((isMajor ? (4 + state.realmIdx * 2) : (1 + Math.floor(state.realmIdx * 0.6))) * getJadeMultiplier()));
-  const stoneBonus = Math.round(req * 0.12 * Math.sqrt(getStoneMultiplier()));
-
-  state.jade += jadeReward;
-  state.stones += stoneBonus;
-
-  // 🌩️ 渡过化神及以上大境界雷劫：额外赠送新境界初期修为的 50% -> 10%（随境界提升递减）
-  let tribBonusPct = 0;
-  let tribBonusQi = 0;
-  if (isThunderTrib) {
-    tribBonusPct = Math.max(0.10, 0.50 - (state.realmIdx - 4) * 0.018);
-    const newReq = getQiRequired(state.realmIdx, 0);
-    tribBonusQi = Math.floor(newReq * tribBonusPct);
-    state.qi = Math.min(Math.floor(newReq * 1.25), state.qi + tribBonusQi);
-  }
-
-  if (!silent) {
-    const rewards = [
-      `+${fmt(jadeReward)} 💎 仙玉`,
-      `+${fmt(stoneBonus)} 🪙 灵石`,
-      `寿元：${r.lifespan}`
-    ];
-    if (isThunderTrib) {
-      rewards.unshift(`🌩️ 渡过「${tribName}」赠 +${(tribBonusPct * 100).toFixed(1)}% 修为`);
-    }
-    if (unlockedArtNames.length) {
-      rewards.push(`领悟三功法：《${unlockedArtNames.join('》/《')}》`);
-    }
-    if (isMajor) {
-      rewards.push(`⏳ 新境威压 · 吐纳重置为 ${getCooldownSeconds().toFixed(2)}s`);
-    }
-    if (isMajor && r.isEndless) {
-      rewards.push(`♾️ 无尽升阶 · 第 ${r.ascStep} 阶`);
-    }
-
-    if (!isAuto || isMajor) {
-      playBreakthroughSound(isMajor ? 'major' : 'minor');
-      showBreakthroughAnimation({
-        type: isMajor ? 'major' : 'minor',
-        kicker: isThunderTrib
-          ? `🌩️ 雷劫淬体 · 成功渡过「${tribName}」`
-          : ((isMajor && r.isEndless) ? `♾️ 打破极限 · 无尽升阶第 ${r.ascStep} 阶` : (isMajor ? '紫气东来 · 法相蜕变 · 大道破境' : '气海圆满 · 境界精进')),
-        icon: isThunderTrib ? '🌩️' : (isMajor ? '🌟' : '⚡'),
-        customSvg: typeof getCultivatorAvatarSVG === 'function' ? getCultivatorAvatarSVG(state.realmIdx, 102, state.subIdx) : null,
-        title: fullRealmName,
-        subtitle: r.desc,
-        rewards
-      });
-    } else {
-      showToast(`⚡ 自动破境成功：${fullRealmName} (+${fmt(jadeReward)}💎)`, 'amber');
-    }
-
-    const tribLog = isThunderTrib ? `，成功渡过 <span class="feed-fuchsia">「${tribName}」</span> 获雷劫淬体 <span class="feed-strong">+${fmt(tribBonusQi)} 修为(${(tribBonusPct * 100).toFixed(1)}%)</span>` : '';
-    addLog(
-      `${isMajor ? '🌟 <span class="feed-fuchsia">' + (isAuto ? '[自动] ' : '') + '大境界突破！</span>' : '⚡ <span class="feed-amber">' + (isAuto ? '[自动] ' : '') + '破境成功！</span>'}踏入 <span class="feed-strong">${fullRealmName}</span>${tribLog}，获 <span class="feed-emerald">+${fmt(jadeReward)} 仙玉</span>${unlockedArtNames.length ? `，领悟 <span class="feed-amber">《${unlockedArtNames[0]}》等三门功法</span>` : ''}！`,
-      isMajor ? 'major' : 'break'
-    );
-
-    saveGame(false);
-    hudDirty = true;
-    flushHUD();
-    renderActiveTab();
-  } else {
-    hudDirty = true;
-  }
-  return true;
+  return finalizeBreakthrough(0);
 }
 
-// 三重飞升仪式（仙界 / 至高 / 超脱 — 每次飞升渡专属天劫并触发独一无二的特别事件与馈赠！）
+// 三重飞升仪式（仙界 / 至高 / 超脱 — 每次飞升渡专属天劫，弹出雷电Pop-Out，连败3次触发10秒狂点抗劫！）
 function attemptAscension(isAuto = false, silent = false) {
+  if (tribulationInProgress) return false;
   const stage = getPendingAscensionStage();
   if (!stage || state.qi < getQiRequired()) {
     if (!isAuto && !silent) showToast('需达到对应大圆满境界且修为蓄满方可引动飞升天劫！', 'amber');
     return false;
   }
   const req = getQiRequired();
-  const chance = getBreakthroughChance();
+  const baseChance = getBreakthroughChance();
   const tribName = getTribulationName(stage.toRealmIdx);
 
-  if (Math.random() >= chance) {
-    const lossRatio = getBreakthroughFailLossRatio();
-    const lostQi = Math.floor(req * lossRatio);
-    state.qi = Math.max(0, state.qi - lostQi);
-    if (!silent) {
-      if (!isAuto) {
-        playBreakthroughSound('fail');
-        showBreakthroughAnimation({
-          type: 'fail',
-          kicker: `🌩️ ${stage.btnLabel}受阻 · 「${tribName}」`,
-          icon: '🌩️',
-          title: `${stage.btnLabel}失败 · 灵气溃散`,
-          subtitle: '天地法则威压无情，未能冲破界域壁垒！建议继续积累轮回与逆天体质后再引飞升天劫！',
-          rewards: [
-            `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
-            `当前渡劫成功率：${(chance * 100).toFixed(1)}%`
-          ]
-        });
-      } else {
-        showToast(`🌩️ 自动渡「${tribName}」失败，灵气溃散 -${fmt(lostQi)}`, 'rose');
+  const finalizeAscension = (bonusChance = 0) => {
+    const chance = Math.min(1.0, baseChance + bonusChance);
+    const bonusTag = bonusChance > 0 ? `（含狂点抗劫 +${(bonusChance * 100).toFixed(1)}%）` : '';
+
+    if (Math.random() >= chance) {
+      const lossRatio = getBreakthroughFailLossRatio();
+      const lostQi = Math.floor(req * lossRatio);
+      state.qi = Math.max(0, state.qi - lostQi);
+      state.tribFailStreak = (state.tribFailStreak || 0) + 1;
+
+      if (isAuto && !silent && state.tribFailStreak >= 3) {
+        state.autoBreakthrough = false;
+        showToast('🔥 已连续3次飞升渡劫失败！已暂停自动破境，请点击「逆天抗劫飞升」开启10秒狂点助威！', 'amber');
       }
-      addLog(`🌩️ <span class="feed-strong">${isAuto ? '[自动] ' : ''}渡「${tribName}」失败</span>（成功率 ${(chance * 100).toFixed(1)}%）：灵气溃散 <span class="feed-amber">-${fmt(lostQi)}</span>！`, 'break');
+
+      if (!silent) {
+        const streakNow = state.tribFailStreak || 0;
+        if (!isAuto) {
+          playBreakthroughSound('fail');
+          const rescueHint = streakNow >= 3
+            ? `🔥 已连续 ${streakNow} 次飞升渡劫失败！下次蓄满修为点击「逆天抗劫飞升」，将开启 10 秒狂点抗衡天雷（最高 +25% 成功率）！`
+            : `天地法则威压无情，未能冲破界域壁垒！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`;
+          showBreakthroughAnimation({
+            type: 'fail',
+            kicker: `🌩️ ${stage.btnLabel}受阻 · 「${tribName}」 (${streakNow}/3)`,
+            icon: '🌩️',
+            title: `${stage.btnLabel}失败 · 灵气溃散`,
+            subtitle: rescueHint,
+            rewards: [
+              `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
+              `本次渡劫率：${(chance * 100).toFixed(1)}%${bonusTag}`
+            ]
+          });
+        } else {
+          showToast(`🌩️ 自动渡「${tribName}」失败 (${streakNow}/3)，灵气溃散 -${fmt(lostQi)}`, 'rose');
+        }
+        addLog(`🌩️ <span class="feed-strong">${isAuto ? '[自动] ' : ''}渡「${tribName}」失败</span>（成功率 ${(chance * 100).toFixed(1)}%${bonusTag}）：灵气溃散 <span class="feed-amber">-${fmt(lostQi)}</span>！`, 'break');
+        saveGame(false);
+        hudDirty = true;
+        flushHUD();
+        renderActiveTab();
+      } else {
+        hudDirty = true;
+      }
+      return false;
+    }
+
+    // 飞升成功！
+    state.qi = Math.max(0, state.qi - req);
+    state.ascensionTier = stage.tier;
+    state.ascended = state.ascensionTier >= 1;
+    state.btPity = 0;
+    state.tribFailStreak = 0;
+    state.realmIdx = stage.toRealmIdx;
+    state.subIdx = 0;
+    if (state.realmIdx > state.maxRealmEver) state.maxRealmEver = state.realmIdx;
+
+    // 雷劫淬体修为馈赠 (50% -> 10% 递减)
+    const tribBonusPct = Math.max(0.10, 0.50 - (stage.toRealmIdx - 4) * 0.018);
+    const newReq = getQiRequired(stage.toRealmIdx, 0);
+    const tribBonusQi = Math.floor(newReq * tribBonusPct);
+    state.qi = Math.min(Math.floor(newReq * 1.25), state.qi + tribBonusQi);
+
+    // ========== 每次飞升触发专属【特别事件与奇遇馈赠】 ==========
+    const jadeReward = Math.round(stage.baseJadeReward * getJadeMultiplier());
+    state.jade += jadeReward;
+    state.chests += stage.chestReward;
+    if (stage.pillReward) {
+      state.pills[stage.pillReward.id] = (state.pills[stage.pillReward.id] || 0) + stage.pillReward.count;
+      if (!state.activePill) state.activePill = stage.pillReward.id;
+    }
+    addTimedBuff(`buff_asc_${stage.tier}`, stage.buffLabel, stage.buffMult, stage.buffSec, false);
+
+    if (stage.relicBoost > 0) rollRelicDrops(2, silent, stage.relicBoost);
+    if (stage.petBoost > 0) rollPetDrops(2, silent, stage.petBoost);
+
+    if (!silent) {
+      playBreakthroughSound('ascend');
+      const rewards = [
+        `✨ 特别事件：${stage.eventTitle}`,
+        `🌩️ 渡劫淬体 +${(tribBonusPct * 100).toFixed(1)}% 新境修为`,
+        `+${fmt(jadeReward)} 💎 仙玉`,
+        `+${stage.chestReward} 🎁 机缘秘宝`,
+        `${stage.buffLabel} (${Math.round(stage.buffSec / 60)}分钟)`
+      ];
+      if (bonusChance > 0) {
+        rewards.unshift(`⚡ 逆天抗劫助威 +${(bonusChance * 100).toFixed(1)}%`);
+      }
+      if (stage.pillReward) {
+        rewards.push(`+${stage.pillReward.count} 💊 ${stage.pillReward.name}`);
+      }
+      rewards.push(`永久 ${stage.qiMult}x 修为 / ${stage.stoneMult}x 灵石`);
+      rewards.push(`⏳ 新境威压 · 吐纳重置为 ${getCooldownSeconds().toFixed(2)}s`);
+
+      showBreakthroughAnimation({
+        type: 'ascend',
+        kicker: `🌩️ 成功渡过「${tribName}」 · ${stage.eventTitle}`,
+        icon: stage.icon,
+        customSvg: typeof getCultivatorAvatarSVG === 'function' ? getCultivatorAvatarSVG(stage.toRealmIdx, 108, 0) : null,
+        title: stage.title,
+        subtitle: stage.subtitle,
+        rewards
+      });
+
+      const newRealmName = getRealmByIdx(stage.toRealmIdx).name;
+      addLog(
+        `${stage.icon} <span class="feed-fuchsia">${isAuto ? '[自动] ' : ''}${stage.title}！</span>成功渡过「${tribName}」${bonusTag}踏入 <span class="feed-strong">${newRealmName} · 初期</span>，触发特别异象 <span class="feed-amber">「${stage.eventTitle}」</span>：获 +${fmt(jadeReward)} 仙玉、+${stage.chestReward} 秘宝与 ${Math.round(stage.buffSec / 60)} 分钟修为狂飙！`,
+        'major'
+      );
       saveGame(false);
       hudDirty = true;
       flushHUD();
@@ -575,75 +759,24 @@ function attemptAscension(isAuto = false, silent = false) {
     } else {
       hudDirty = true;
     }
-    return false;
-  }
+    return true;
+  };
 
-  // 飞升成功！
-  state.qi = Math.max(0, state.qi - req);
-  state.ascensionTier = stage.tier;
-  state.ascended = state.ascensionTier >= 1;
-  state.btPity = 0;
-  state.realmIdx = stage.toRealmIdx;
-  state.subIdx = 0;
-  if (state.realmIdx > state.maxRealmEver) state.maxRealmEver = state.realmIdx;
-
-  // 雷劫淬体修为馈赠 (50% -> 10% 递减)
-  const tribBonusPct = Math.max(0.10, 0.50 - (stage.toRealmIdx - 4) * 0.018);
-  const newReq = getQiRequired(stage.toRealmIdx, 0);
-  const tribBonusQi = Math.floor(newReq * tribBonusPct);
-  state.qi = Math.min(Math.floor(newReq * 1.25), state.qi + tribBonusQi);
-
-  // ========== 每次飞升触发专属【特别事件与奇遇馈赠】 ==========
-  const jadeReward = Math.round(stage.baseJadeReward * getJadeMultiplier());
-  state.jade += jadeReward;
-  state.chests += stage.chestReward;
-  if (stage.pillReward) {
-    state.pills[stage.pillReward.id] = (state.pills[stage.pillReward.id] || 0) + stage.pillReward.count;
-    if (!state.activePill) state.activePill = stage.pillReward.id;
-  }
-  addTimedBuff(`buff_asc_${stage.tier}`, stage.buffLabel, stage.buffMult, stage.buffSec, false);
-
-  if (stage.relicBoost > 0) rollRelicDrops(2, silent, stage.relicBoost);
-  if (stage.petBoost > 0) rollPetDrops(2, silent, stage.petBoost);
-
-  if (!silent) {
-    playBreakthroughSound('ascend');
-    const rewards = [
-      `✨ 特别事件：${stage.eventTitle}`,
-      `🌩️ 渡劫淬体 +${(tribBonusPct * 100).toFixed(1)}% 新境修为`,
-      `+${fmt(jadeReward)} 💎 仙玉`,
-      `+${stage.chestReward} 🎁 机缘秘宝`,
-      `${stage.buffLabel} (${Math.round(stage.buffSec / 60)}分钟)`
-    ];
-    if (stage.pillReward) {
-      rewards.push(`+${stage.pillReward.count} 💊 ${stage.pillReward.name}`);
-    }
-    rewards.push(`永久 ${stage.qiMult}x 修为 / ${stage.stoneMult}x 灵石`);
-    rewards.push(`⏳ 新境威压 · 吐纳重置为 ${getCooldownSeconds().toFixed(2)}s`);
-
-    showBreakthroughAnimation({
-      type: 'ascend',
-      kicker: `🌩️ 成功渡过「${tribName}」 · ${stage.eventTitle}`,
-      icon: stage.icon,
-      customSvg: typeof getCultivatorAvatarSVG === 'function' ? getCultivatorAvatarSVG(stage.toRealmIdx, 108, 0) : null,
-      title: stage.title,
-      subtitle: stage.subtitle,
-      rewards
+  if (!isAuto && !silent && typeof showThunderTribulationPopout === 'function') {
+    tribulationInProgress = true;
+    showThunderTribulationPopout({
+      tribName,
+      baseChance,
+      isAscend: true,
+      onResolve: (bonusChance) => {
+        tribulationInProgress = false;
+        finalizeAscension(bonusChance);
+      }
     });
-
-    const newRealmName = getRealmByIdx(stage.toRealmIdx).name;
-    addLog(
-      `${stage.icon} <span class="feed-fuchsia">${isAuto ? '[自动] ' : ''}${stage.title}！</span>成功渡过「${tribName}」踏入 <span class="feed-strong">${newRealmName} · 初期</span>，触发特别异象 <span class="feed-amber">「${stage.eventTitle}」</span>：获 +${fmt(jadeReward)} 仙玉、+${stage.chestReward} 秘宝与 ${Math.round(stage.buffSec / 60)} 分钟修为狂飙！`,
-      'major'
-    );
-    saveGame(false);
-    hudDirty = true;
-    flushHUD();
-    renderActiveTab();
-  } else {
-    hudDirty = true;
+    return true;
   }
-  return true;
+
+  return finalizeAscension(0);
 }
 
 // 重生轮回（Prestige — 动态阶梯门槛）

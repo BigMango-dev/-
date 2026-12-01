@@ -23,7 +23,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="styles.css?v=32" />
+  <link rel="stylesheet" href="styles.css?v=33" />
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
   <!-- 全屏仙气氛围层（仙界后展现流云、金辉灵点与星芒） -->
@@ -309,6 +309,104 @@
     </div>
   </div>
 
+  <!-- ==================== 🌩️ 九霄渡雷劫（含连续3次失败10秒狂点抗劫）全屏弹窗 ==================== -->
+  <div id="tribulation-overlay" class="hidden fixed inset-0 z-[108] flex items-center justify-center p-4 overflow-hidden select-none">
+    <div id="trib-backdrop" class="absolute inset-0 bg-[#04030c]/95"></div>
+    <div id="trib-aurora" class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle, rgba(168,85,247,0.45), rgba(251,191,36,0.20), #04030c 76%);"></div>
+    <div id="trib-flash" class="absolute inset-0 pointer-events-none opacity-0" style="background: radial-gradient(circle, rgba(254,240,138,0.9), rgba(168,85,247,0.5), transparent 72%);"></div>
+    <div id="trib-ring-outer" class="bt-ring bt-ring-outer pointer-events-none"></div>
+    <div id="trib-ring-inner" class="bt-ring bt-ring-inner pointer-events-none"></div>
+
+    <div id="trib-card" class="relative z-10 max-w-lg w-full text-center space-y-3.5 px-5 sm:px-6 py-6 rounded-3xl border border-purple-400/80 bg-gradient-to-b from-indigo-950/95 via-purple-950/90 to-xian-950/95 shadow-[0_0_90px_rgba(168,85,247,0.65)]">
+      <div class="flex items-center justify-between gap-2">
+        <span id="trib-badge" class="inline-block px-3 py-1 rounded-full text-[11px] font-black tracking-[0.2em] uppercase border bg-purple-500/25 border-purple-300/70 text-purple-100">
+          🌩️ 九霄天劫降临
+        </span>
+        <span id="trib-timer-pill" class="px-3 py-1 rounded-full bg-black/55 border border-amber-400/40 text-xs font-mono font-extrabold text-amber-300">
+          天雷淬体中...
+        </span>
+      </div>
+
+      <!-- 雷电动画舞台：劫云 + 多道紫金神雷轰击修士法相 -->
+      <div id="trib-stage" class="relative h-40 sm:h-44 rounded-2xl bg-black/55 border border-purple-400/35 overflow-hidden flex items-center justify-center">
+        <svg viewBox="0 0 360 170" class="absolute inset-0 w-full h-full pointer-events-none">
+          <defs>
+            <linearGradient id="tribCloudGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3b0764"/>
+              <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0.2"/>
+            </linearGradient>
+            <filter id="boltGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="3.5" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <!-- 翻涌劫云 -->
+          <g class="trib-cloud-anim">
+            <ellipse cx="90" cy="18" rx="85" ry="24" fill="url(#tribCloudGrad)"/>
+            <ellipse cx="180" cy="14" rx="105" ry="28" fill="#4c1d95" opacity="0.85"/>
+            <ellipse cx="275" cy="18" rx="85" ry="24" fill="url(#tribCloudGrad)"/>
+          </g>
+          <!-- 护体雷盾光环 -->
+          <circle cx="180" cy="112" r="46" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="8 5" class="trib-shield-anim"/>
+          <circle cx="180" cy="112" r="56" fill="none" stroke="#c084fc" stroke-width="1.5" stroke-dasharray="4 6" class="trib-shield-anim"/>
+          <!-- 第一道主紫金神雷 -->
+          <g class="trib-bolt-1" filter="url(#boltGlow)">
+            <polyline points="176,12 162,48 184,54 166,92 182,108" fill="none" stroke="#c084fc" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="176,12 162,48 184,54 166,92 182,108" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="162,48 140,74 148,86" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <!-- 第二道左侧天雷 -->
+          <g class="trib-bolt-2" filter="url(#boltGlow)">
+            <polyline points="118,16 134,52 120,62 156,102" fill="none" stroke="#fde047" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="118,16 134,52 120,62 156,102" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <!-- 第三道右侧天雷 -->
+          <g class="trib-bolt-3" filter="url(#boltGlow)">
+            <polyline points="244,16 226,50 242,60 204,102" fill="none" stroke="#38bdf8" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="244,16 226,50 242,60 204,102" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </svg>
+
+        <!-- 中心渡劫修士法相 -->
+        <div id="trib-avatar-wrap" class="relative z-10 mt-6 flex items-center justify-center"></div>
+        <!-- 狂点抗劫剑气反击特效层 -->
+        <div id="trib-tap-fx" class="absolute inset-0 pointer-events-none z-20 flex items-center justify-center"></div>
+      </div>
+
+      <div>
+        <h2 id="trib-title" class="text-xl sm:text-2xl font-black tracking-wider text-white">九霄破境雷劫</h2>
+        <p id="trib-subtitle" class="text-xs sm:text-sm text-slate-200/90 mt-1 leading-relaxed"></p>
+      </div>
+
+      <!-- 渡劫成功率实时面板 -->
+      <div class="p-3 rounded-2xl bg-black/50 border border-purple-400/35 space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-300">基础渡劫率：<strong id="trib-base-rate" class="font-mono text-amber-300">0.0%</strong></span>
+          <span id="trib-bonus-wrap" class="hidden text-cyan-300 font-bold">狂点助威：<strong id="trib-bonus-rate" class="font-mono text-emerald-300">+0.0%</strong> / +25.0%</span>
+          <span class="text-slate-200 font-bold">总成功率：<strong id="trib-total-rate" class="font-mono text-base text-amber-300">0.0%</strong></span>
+        </div>
+        <div class="w-full h-2.5 bg-xian-950 rounded-full overflow-hidden border border-slate-700">
+          <div id="trib-progress-bar" class="cd-gpu-bar h-full w-full bg-gradient-to-r from-purple-500 via-amber-400 to-emerald-400" style="transform: scaleX(0);"></div>
+        </div>
+      </div>
+
+      <!-- 连续3次失败触发的 10 秒狂点抗劫交互区 -->
+      <div id="trib-qte-controls" class="hidden space-y-2 pt-1">
+        <button id="btn-trib-mash" class="w-full py-4 px-5 rounded-2xl font-black text-base sm:text-lg tracking-wider text-slate-950 bg-gradient-to-r from-amber-300 via-yellow-300 to-cyan-300 hover:brightness-110 active:scale-[0.95] transition shadow-[0_0_30px_rgba(253,224,71,0.65)] border-2 border-white flex items-center justify-center gap-2">
+          <span>⚡</span>
+          <span id="btn-trib-mash-label">狂点运转功法 · 抗衡天雷！(已按 0 次)</span>
+        </button>
+        <button id="btn-trib-strike-now" class="hidden w-full py-2 px-4 rounded-xl font-extrabold text-xs bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/60 text-emerald-200 transition active:scale-95">
+          ✨ 抗劫之力已达极限 (+25.0%) · 立即引雷结算！
+        </button>
+        <div class="text-[11px] text-amber-200/85">💡 提示：连续点击按钮或狂按键盘 <strong>空格键 (Space)</strong> 均可叠加渡劫几率！</div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== 破境 / 渡劫飞升 全屏特效遮罩 ==================== -->
   <div id="breakthrough-overlay" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-hidden select-none cursor-pointer">
     <div id="bt-backdrop" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
@@ -462,12 +560,12 @@
   </div>
 
   <!-- 核心模块化脚本 -->
-  <script defer src="data.js?v=32"></script>
-  <script defer src="state.js?v=32"></script>
-  <script defer src="engine.js?v=32"></script>
-  <script defer src="ui.js?v=32"></script>
-  <script defer src="main.js?v=32"></script>
+  <script defer src="data.js?v=33"></script>
+  <script defer src="state.js?v=33"></script>
+  <script defer src="engine.js?v=33"></script>
+  <script defer src="ui.js?v=33"></script>
+  <script defer src="main.js?v=33"></script>
   <!-- Firebase 游客/Google 单弹窗登录 + 独立修仙云存档与诸天金榜 -->
-  <script type="module" src="firebase.js?v=32"></script>
+  <script type="module" src="firebase.js?v=33"></script>
 </body>
 </html>

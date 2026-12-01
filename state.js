@@ -47,6 +47,7 @@ function defaultState() {
     karmaPerks: { k_qi: 0, k_stone: 0, k_speed: 0, k_jade: 0, k_luck: 0, k_karma: 0 },
     activeBuffs: [],
     btPity: 0,          // 当前瓶颈破境感悟保底（失败累积，成功后清零）
+    tribFailStreak: 0,  // 连续渡雷劫失败次数（满3次触发10秒狂点抗劫）
     useJadeGuard: false,// 是否启用仙玉护道
     autoMeditate: false,
     autoBreakthrough: false,
@@ -113,6 +114,7 @@ function mergeState(parsed) {
     totalPetsFound: Math.floor(safeNum(p.totalPetsFound, 0, 0)),
     karmaPerks: sanitizeMap(p.karmaPerks, def.karmaPerks),
     btPity: safeNum(p.btPity, 0, 0),
+    tribFailStreak: Math.floor(safeNum(p.tribFailStreak, 0, 0)),
     useJadeGuard: Boolean(p.useJadeGuard),
     autoBreakthrough: Boolean(p.autoBreakthrough),
     pills: sanitizeMap(p.pills, Object.fromEntries(PILLS.map(x => [x.id, x.id === 'p_qi' ? 5 : 0]))),
