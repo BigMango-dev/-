@@ -3,7 +3,7 @@
    ============================================================================ */
 function defaultState() {
   const arts = {};
-  REALMS.forEach(r => { arts[r.art.id] = 0; });
+  REALMS.forEach(r => { (r.arts || []).forEach(a => { arts[a.id] = 0; }); });
   const pArts = {};
   PHYSIQUES.forEach(p => { pArts[p.art.id] = 0; });
   const pets = {};
@@ -42,7 +42,8 @@ function defaultState() {
     burnStones: false,
     totalRelicsFound: 0,
     totalPetsFound: 0,
-    karmaPerks: { k_qi: 0, k_stone: 0, k_speed: 0, k_jade: 0, k_luck: 0 },
+    karmaPerks: { k_qi: 0, k_stone: 0, k_speed: 0, k_jade: 0, k_luck: 0, k_karma: 0 },
+    activeBuffs: [],
     btPity: 0,          // 当前瓶颈破境感悟保底（失败累积，成功后清零）
     useJadeGuard: false,// 是否启用仙玉护道
     autoMeditate: false,
@@ -114,6 +115,25 @@ function mergeState(parsed) {
     pills: sanitizeMap(p.pills, Object.fromEntries(PILLS.map(x => [x.id, x.id === 'p_qi' ? 5 : 0]))),
     lastActiveAt: safeNum(p.lastActiveAt, Date.now(), 0)
   };
+  // 兼容旧存档：将旧单本境界功法 (a_X) 自动迁移至拆分后的双功法 (a_X_1 / a_X_2)
+  if (p.arts && typeof p.arts === 'object') {
+    REALMS.forEach(r => {
+      const oldKey = `a_${r.idx}`;
+      const oldLv = safeNum(p.arts[oldKey], 0, 0);
+      if (oldLv > 0 && r.arts && r.arts.length === 2) {
+        const k1 = r.arts[0].id;
+        const k2 = r.arts[1].id;
+        if (!(p.arts[k1] > 0) && !(p.arts[k2] > 0)) {
+          state.arts[k1] = Math.min(r.arts[0].maxLv, oldLv);
+          state.arts[k2] = Math.min(r.arts[1].maxLv, oldLv);
+        }
+      }
+    });
+  }
+  const nowTs = Date.now();
+  state.activeBuffs = Array.isArray(p.activeBuffs)
+    ? p.activeBuffs.filter(b => b && typeof b === 'object' && Number(b.expiresAt) > nowTs)
+    : [];
   if (state.realmIdx > state.maxRealmEver) state.maxRealmEver = state.realmIdx;
   SPIRIT_PETS.forEach(pet => {
     state.pets[pet.id] = Math.min(PET_MAX_LEVEL, Math.floor(safeNum(state.pets[pet.id], 0, 0)));
@@ -180,37 +200,76 @@ function getActivePill() {
   return PILLS.find(p => p.id === state.activePill) || null;
 }
 
-// 当前小境界所需修为：人界陡峭，仙界与至高呈断崖式跃升
-function getQiRequired() {
-  const r = getRealm();
-  let subScales = [1.0, 2.5, 5.5, 12.0]; // 人界：小境逐步拉长
-  if (state.realmIdx >= 21) {
-    subScales = [1.0, 5.0, 16.0, 42.0];  // 超脱/终极绝壁
-  } else if (state.realmIdx >= 17) {
-    subScales = [1.0, 4.0, 12.0, 30.0];  // 至高天堑
-  } else if (state.realmIdx >= 9) {
-    subScales = [1.0, 3.2, 8.5, 20.0];   // 仙界断崖
+// 动态重生门槛：随已轮回世数递增，杜绝前期无限刷轮回！
+function getReincarnateReqRealm(prestige = state.prestige) {
+  const p = Math.max(0, Math.floor(prestige || 0));
+  if (p < 1) return 4;   // 第1次：化神期
+  if (p < 3) return 5;   // 第2~3次：炼虚期
+  if (p < 5) return 6;   // 第4~5次：合体期
+  if (p < 8) return 7;   // 第6~8次：大乘期
+  if (p < 10) return 8;  // 第9~10次：渡劫期
+  if (p < 13) return 9;  // 第11~13次：人仙
+  if (p < 16) return 11; // 第14~16次：天仙
+  if (p < 20) return 14; // 第17~20次：金仙
+  if (p < 25) return 16; // 第21~25次：大罗金仙
+  if (p < 30) return 18; // 第26~30次：圣人
+  return Math.min(26, 20 + Math.floor((p - 30) / 5)); // 第31次+：界尊起每5世+1境
+}
+
+function getQiRealmDifficultyMult(r) {
+  if (r <= 3)  return 1.5 * Math.pow(1.25, r);
+  if (r <= 8)  return 3.5 * Math.pow(1.30, r - 4);
+  if (r <= 16) return 18.0 * Math.pow(1.35, r - 9);
+  if (r <= 20) return 600.0 * Math.pow(2.20, r - 17);
+  return 25000.0 * Math.pow(3.20, Math.min(45, r - 21));
+}
+
+// 当前小境界所需修为：前期温和，仙界/至高/超脱呈断崖式跃升以消化高阶乘区
+function getQiRequired(realmIdx = state.realmIdx, subIdx = state.subIdx) {
+  const r = getRealmByIdx(realmIdx);
+  let subScales = [1.0, 2.5, 5.5, 12.0];   // 人界
+  if (realmIdx >= 21) {
+    subScales = [1.0, 8.0, 45.0, 200.0];   // 超脱/终极绝壁
+  } else if (realmIdx >= 17) {
+    subScales = [1.0, 5.5, 22.0, 80.0];    // 至高天堑
+  } else if (realmIdx >= 9) {
+    subScales = [1.0, 3.2, 8.5, 20.0];     // 仙界断崖
   }
-  const subScale = subScales[state.subIdx] || subScales[3];
+  const subScale = subScales[subIdx] || subScales[3];
   const prestigeTax = 1 + state.prestige * 0.12;
-  const rawQi = r.baseQi * subScale * prestigeTax * 0.5;
+  const diffMult = getQiRealmDifficultyMult(realmIdx);
+  const rawQi = r.baseQi * subScale * prestigeTax * diffMult;
   return Math.max(1, Math.floor(Math.min(1e305, Number.isFinite(rawQi) ? rawQi : 1e305)));
 }
 
-// 仙玉护道消耗（每次尝试破境时扣除）
-function getJadeGuardCost() {
-  if (state.realmIdx < 9) {
-    return Math.floor(8 + state.realmIdx * 10);
-  }
-  const immTier = state.realmIdx - 8; // 1..12
-  return Math.floor(100 + immTier * immTier * 35);
+// 仙玉护道已移除（保留函数名防外部引用报错）
+function getJadeGuardCost() { return 0; }
+
+// 破境/渡劫失败修为损耗比例（至高 60%，超脱 68%）
+function getBreakthroughFailLossRatio() {
+  if (state.realmIdx >= 21) return 0.68;
+  if (state.realmIdx >= 17) return 0.60;
+  if (state.realmIdx >= 9)  return 0.45;
+  return 0.30;
 }
 
-// 破境失败修为损耗比例（仙玉护道可减半损耗）
-function getBreakthroughFailLossRatio(withGuard = false) {
-  let baseLoss = state.realmIdx >= 17 ? 0.55 : (state.realmIdx >= 9 ? 0.45 : 0.30);
-  if (withGuard) baseLoss *= 0.5;
-  return baseLoss;
+// 天机异动限时 Buff / Debuff 倍率汇总
+function getActiveEventQiMult() {
+  if (!Array.isArray(state.activeBuffs) || state.activeBuffs.length === 0) return 1.0;
+  const now = Date.now();
+  let mult = 1.0;
+  let dirty = false;
+  for (let i = state.activeBuffs.length - 1; i >= 0; i--) {
+    const b = state.activeBuffs[i];
+    if (!b || b.expiresAt <= now) {
+      state.activeBuffs.splice(i, 1);
+      dirty = true;
+    } else if (typeof b.qiMult === 'number') {
+      mult *= b.qiMult;
+    }
+  }
+  if (dirty) hudDirty = true;
+  return mult;
 }
 
 // 破境失败后获得的道心感悟保底增量
@@ -263,20 +322,25 @@ function getCooldownSeconds() {
   const artCut = getArtifact().cdCut;
   const daoCut = getPhysiqueBonuses().cdCut;
   const extraCut = getPetBonuses().cdCut + getRelicBonuses().cdCut;
-  const hardFloor = Math.max(0.20, 0.60 - state.karmaPerks.k_speed * 0.06);
+  const hardFloor = Math.max(0.20, 0.60 - state.karmaPerks.k_speed * 0.04);
   return Math.max(hardFloor, base - artCut - daoCut - extraCut);
 }
 
-// 4x 血脉排斥递增公式：baseCost * 4^(已觉醒体质数)
+// 血脉排斥递增公式：仙玉 4^(已觉醒体质数)，前六体道果 2.4^(已觉醒体质数)，三大终极圣体采用专属高阶道果门槛
 function getPhysiqueCostMultiplier() {
   return Math.pow(4, state.physiques.length);
 }
 
+function getPhysiqueKarmaMultiplier() {
+  return Math.pow(2.4, state.physiques.length);
+}
+
 function getPhysiqueActualCost(ph) {
-  const mult = getPhysiqueCostMultiplier();
+  const jadeMult = getPhysiqueCostMultiplier();
+  const karmaMult = getPhysiqueKarmaMultiplier();
   return {
-    karma: Math.floor(ph.baseKarma * mult),
-    jade: Math.floor(ph.baseJade * mult)
+    karma: ph.fixedKarma ? ph.fixedKarma : Math.max(1, Math.floor(ph.baseKarma * karmaMult)),
+    jade: Math.floor(ph.baseJade * jadeMult)
   };
 }
 
@@ -287,11 +351,14 @@ function getUnlockedBasePhysiqueCount() {
   return BASE_PHYSIQUE_IDS.filter(id => state.physiques.includes(id)).length;
 }
 
-// 检查最后三大至高体质的严格前置顺序：前6体全解锁 -> 永恒仙体 -> 混沌神体 -> 鸿蒙至尊体
+// 检查最后三大至高体质的严格前置顺序 + 轮回世数硬门槛（10 / 20 / 30 世）
 function getPhysiqueLockReason(ph) {
   if (!ph) return '未知体质';
   if (state.physiques.includes(ph.id)) return null;
   const baseCnt = getUnlockedBasePhysiqueCount();
+  if (ph.reqPrestige && state.prestige < ph.reqPrestige) {
+    return `需完成第 ${ph.reqPrestige} 次重生轮回方可解封（当前 ${state.prestige}/${ph.reqPrestige} 世）`;
+  }
   if (ph.id === 'ph_eternal') {
     if (baseCnt < BASE_PHYSIQUE_IDS.length) {
       return `需先解锁全部前六大逆天体质 (${baseCnt}/6)`;
@@ -331,7 +398,7 @@ function getPhysiqueLiveStats(ph, realmIdx = state.realmIdx) {
   return {
     stone: ph.stoneBonus * scale,
     jade: ph.jadeBonus * scale,
-    karma: ph.karmaBonus * scale,
+    karma: ph.karmaBonus * (1 + r * 0.15),
     qi: ph.qiBonus * scale,
     qiMult: ph.qiMultBase ? Math.min(1e150, ph.qiMultBase * Math.pow(ph.qiMultGrowth || 1, r)) : 1,
     stoneMult: ph.stoneMultBase ? Math.min(1e150, ph.stoneMultBase * Math.pow(ph.stoneMultGrowth || 1, r)) : 1,
@@ -385,10 +452,12 @@ function getPhysiqueBonuses() {
 function getArtsFlatGains() {
   let qiAdd = 0, stoneAdd = 0;
   for (const r of REALMS) {
-    const lv = state.arts[r.art.id] || 0;
-    if (lv > 0) {
-      qiAdd += lv * r.art.qiAdd;
-      stoneAdd += lv * r.art.stoneAdd;
+    for (const a of (r.arts || [])) {
+      const lv = state.arts[a.id] || 0;
+      if (lv > 0) {
+        qiAdd += lv * a.qiAdd;
+        stoneAdd += lv * a.stoneAdd;
+      }
     }
   }
   return { qiAdd, stoneAdd };
@@ -489,6 +558,7 @@ function getTreasureLuckMultiplier() {
 function getRelicTierLiveRate(tierId) {
   const tier = RELIC_TIERS.find(t => t.id === tierId);
   if (!tier) return 0;
+  if (tier.reqPrestige && state.prestige < tier.reqPrestige) return 0;
   const luck = getTreasureLuckMultiplier();
   if (tierId === 'supreme') {
     // 先天至宝始终保持极低彩票级概率（受气运平方根温和增益，最高不超过 25x 倍率）
@@ -505,7 +575,7 @@ function getPetLuckMultiplier() {
     upgLuck += (state.petLuckUpgrades[u.id] || 0) * u.luckPerLv;
   }
   const pb = getPetBonuses();
-  const karmaLuck = (state.karmaPerks.k_luck || 0) * 0.20;
+  const karmaLuck = (state.karmaPerks.k_luck || 0) * 0.25;
   return 1 + upgLuck + pb.luck * 0.5 + karmaLuck + getVeinBonuses().luck + getPhysiqueBonuses().luckAdd * 0.6;
 }
 
@@ -513,6 +583,7 @@ function getPetLuckMultiplier() {
 function getPetTierLiveRate(tierId) {
   const tier = PET_TIERS.find(t => t.id === tierId);
   if (!tier) return 0;
+  if (tier.reqPrestige && state.prestige < tier.reqPrestige) return 0;
   const luck = getPetLuckMultiplier();
   const caps = { lingshou: 0.30, sixiang: 0.10, ruishou: 0.025, honghuang: 0.004 };
   return Math.min(caps[tierId] || 0.25, tier.baseRate * luck);
@@ -546,9 +617,9 @@ function getQiMultiplier() {
   const pb = getPhysiqueBonuses();
   const petB = getPetBonuses();
   const relB = getRelicBonuses();
-  const linearPerm = 1 + state.prestige * 0.20 + state.karmaPerks.k_qi * 0.15 + pb.qi + petB.qi + relB.qiAdd + getVeinBonuses().qi;
+  const linearPerm = 1 + state.prestige * 0.20 + state.karmaPerks.k_qi * 0.25 + pb.qi + petB.qi + relB.qiAdd + getVeinBonuses().qi;
   const ascendMult = state.ascended ? 1.50 : 1.0;
-  return art.qiMult * (pill ? pill.qiMult : 1) * linearPerm * ascendMult * relB.qiMult * pb.qiMult;
+  return art.qiMult * (pill ? pill.qiMult : 1) * linearPerm * ascendMult * relB.qiMult * pb.qiMult * getActiveEventQiMult();
 }
 
 function getStoneMultiplier() {
@@ -557,7 +628,7 @@ function getStoneMultiplier() {
   const pb = getPhysiqueBonuses();
   const petB = getPetBonuses();
   const relB = getRelicBonuses();
-  const linearPerm = 1 + state.prestige * 0.25 + state.karmaPerks.k_stone * 0.20 + pb.stone + petB.stone + relB.stoneAdd + getVeinBonuses().stone;
+  const linearPerm = 1 + state.prestige * 0.25 + state.karmaPerks.k_stone * 0.30 + pb.stone + petB.stone + relB.stoneAdd + getVeinBonuses().stone;
   const ascendMult = state.ascended ? 1.60 : 1.0;
   return art.stoneMult * (pill ? pill.stoneMult : 1) * linearPerm * ascendMult * relB.stoneMult * pb.stoneMult;
 }
@@ -566,18 +637,20 @@ function getJadeMultiplier() {
   const pb = getPhysiqueBonuses();
   const petB = getPetBonuses();
   const relB = getRelicBonuses();
-  return (1 + state.karmaPerks.k_jade * 0.15 + pb.jade + petB.jade + relB.jadeAdd) * relB.jadeMult * pb.jadeMult;
+  return (1 + state.karmaPerks.k_jade * 0.20 + pb.jade + petB.jade + relB.jadeAdd) * relB.jadeMult * pb.jadeMult;
 }
 
 function getKarmaOnReincarnate() {
-  if (state.realmIdx < 4) return 0; // 化神期起可轮回
+  const reqR = getReincarnateReqRealm(state.prestige);
+  if (state.realmIdx < reqR) return 0;
   const pb = getPhysiqueBonuses();
   const relB = getRelicBonuses();
-  const ascMult = state.ascended ? 1.5 : 1.0;
-  const subMult = 1 + state.subIdx * 0.25;
-  const rawBase = 5 * Math.pow(1.92, state.realmIdx - 4) * subMult * ascMult;
+  const ascMult = state.ascended ? 1.45 : 1.0;
+  const subMult = 1 + state.subIdx * 0.20;
+  const rawBase = 4 * Math.pow(1.52, Math.max(0, state.realmIdx - 4)) * subMult * ascMult;
   const base = Math.floor(Math.min(1e280, Number.isFinite(rawBase) ? rawBase : 1e280));
-  const total = base * (1 + pb.karma + relB.karmaAdd) * pb.karmaMult;
+  const perkKarmaMult = 1 + (state.karmaPerks.k_karma || 0) * 0.12;
+  const total = base * (1 + pb.karma + relB.karmaAdd) * pb.karmaMult * perkKarmaMult;
   return Math.max(1, Math.floor(Math.min(1e300, Number.isFinite(total) ? total : 1e300)));
 }
 

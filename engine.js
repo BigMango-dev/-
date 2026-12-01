@@ -361,6 +361,11 @@ function performMeditate(silent = false, batchScale = 1) {
   rollRelicDrops(scale, silent, 1);
   rollPetDrops(scale, silent, 1);
 
+  // ⚡ 前台吐纳时低概率触发「天机异动（机缘与劫难）」
+  if (!silent && scale === 1 && typeof trySpawnRandomEvent === 'function') {
+    trySpawnRandomEvent();
+  }
+
   // ⚡ 自动突破（涵盖小境界、大境界与渡劫飞升，支持前台与后台/离线闭关）
   if (state.autoBreakthrough && (canBreakthrough() || canAscendNow())) {
     let safety = 0;
@@ -378,7 +383,7 @@ function performMeditate(silent = false, batchScale = 1) {
   hudDirty = true;
 }
 
-// 突破境界（支持手动点击与自动突破大/小境界；含真实成功率判定、仙玉护道、心魔反噬与保底感悟）
+// 突破境界（化神及以上的大境界突破必须渡过专属雷劫；渡过雷劫额外赠送 50%->10% 新境修为！）
 function attemptBreakthrough(isAuto = false, silent = false) {
   if (canAscendNow()) {
     return attemptAscension(isAuto, silent);
@@ -389,12 +394,15 @@ function attemptBreakthrough(isAuto = false, silent = false) {
   }
 
   const req = getQiRequired();
-  // 破境成功率（仅由境界基础率 + 逆天体质决定）
   const chance = getBreakthroughChance();
+  const isNextMajor = state.subIdx === 3;
+  const targetRealmIdx = isNextMajor ? (state.realmIdx + 1) : state.realmIdx;
+  const isThunderTrib = isNextMajor && targetRealmIdx >= 4;
+  const tribName = isThunderTrib ? getTribulationName(targetRealmIdx) : null;
 
-  // 破境失败判定（心魔反噬 / 仙劫重创，无保底叠加）
+  // 破境 / 渡雷劫失败判定
   if (Math.random() >= chance) {
-    const lossRatio = getBreakthroughFailLossRatio(false);
+    const lossRatio = getBreakthroughFailLossRatio();
     const lostQi = Math.floor(req * lossRatio);
     state.qi = Math.max(0, state.qi - lostQi);
 
@@ -403,21 +411,25 @@ function attemptBreakthrough(isAuto = false, silent = false) {
         playBreakthroughSound('fail');
         showBreakthroughAnimation({
           type: 'fail',
-          kicker: state.realmIdx >= 9 ? '九霄仙劫反噬 · 破境受阻' : '心魔扰动 · 冲击瓶颈失败',
+          kicker: isThunderTrib ? `🌩️ 天劫降临 · 「${tribName}」渡劫失败` : (state.realmIdx >= 9 ? '九霄仙劫反噬 · 破境受阻' : '心魔扰动 · 冲击瓶颈失败'),
           icon: '🌩️',
-          title: '破境失败 · 灵气溃散',
-          subtitle: '大道无情，境界壁垒坚如磐石！唯有觉醒「🧬 逆天体质」（尤其是终极三圣体）方可提升破境成功率！',
+          title: isThunderTrib ? `未渡过「${tribName}」` : '破境失败 · 灵气溃散',
+          subtitle: isThunderTrib
+            ? '九霄神雷轰落，肉身与元神受创！唯有觉醒更多「🧬 逆天体质」（尤其是终极三圣体）方可提升渡劫成功率！'
+            : '大道无情，境界壁垒坚如磐石！唯有觉醒「🧬 逆天体质」方可提升破境成功率！',
           rewards: [
             `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
-            `当前破境成功率：${(chance * 100).toFixed(1)}%`
+            `当前成功率：${(chance * 100).toFixed(1)}%`
           ]
         });
       } else {
-        showToast(`🌩️ 自动冲关失败（成功率 ${(chance * 100).toFixed(1)}%），灵气溃散 -${fmt(lostQi)}`, 'rose');
+        showToast(isThunderTrib
+          ? `🌩️ 自动渡「${tribName}」失败，灵气溃散 -${fmt(lostQi)}`
+          : `🌩️ 自动冲关失败（成功率 ${(chance * 100).toFixed(1)}%），灵气溃散 -${fmt(lostQi)}`, 'rose');
       }
 
       addLog(
-        `🌩️ <span class="feed-strong">${isAuto ? '[自动] ' : ''}冲击「${getNextRealmLabel()}」失败</span>（成功率 ${(chance * 100).toFixed(1)}%）：灵气溃散 <span class="feed-amber">-${fmt(lostQi)}</span>！`,
+        `🌩️ <span class="feed-strong">${isAuto ? '[自动] ' : ''}${isThunderTrib ? `渡「${tribName}」失败` : `冲击「${getNextRealmLabel()}」失败`}</span>（成功率 ${(chance * 100).toFixed(1)}%）：灵气溃散 <span class="feed-amber">-${fmt(lostQi)}</span>！`,
         'break'
       );
 
@@ -431,12 +443,12 @@ function attemptBreakthrough(isAuto = false, silent = false) {
     return false;
   }
 
-  // 破境成功！清空当前瓶颈保底
+  // 破境 / 渡雷劫成功！
   state.qi = Math.max(0, state.qi - req);
   state.btPity = 0;
 
   let isMajor = false;
-  let unlockedArtName = null;
+  let unlockedArtNames = [];
 
   if (state.subIdx < 3) {
     state.subIdx++;
@@ -448,7 +460,9 @@ function attemptBreakthrough(isAuto = false, silent = false) {
       state.maxRealmEver = state.realmIdx;
     }
     const _newR = getRealmByIdx(state.realmIdx);
-    unlockedArtName = _newR.art ? _newR.art.name : null;
+    if (_newR.arts && _newR.arts.length) {
+      unlockedArtNames = _newR.arts.map(a => a.name);
+    }
   }
 
   const r = getRealm();
@@ -459,25 +473,40 @@ function attemptBreakthrough(isAuto = false, silent = false) {
   state.jade += jadeReward;
   state.stones += stoneBonus;
 
+  // 🌩️ 渡过化神及以上大境界雷劫：额外赠送新境界初期修为的 50% -> 10%（随境界提升递减）
+  let tribBonusPct = 0;
+  let tribBonusQi = 0;
+  if (isThunderTrib) {
+    tribBonusPct = Math.max(0.10, 0.50 - (state.realmIdx - 4) * 0.018);
+    const newReq = getQiRequired(state.realmIdx, 0);
+    tribBonusQi = Math.floor(newReq * tribBonusPct);
+    state.qi = Math.min(Math.floor(newReq * 1.25), state.qi + tribBonusQi);
+  }
+
   if (!silent) {
     const rewards = [
       `+${fmt(jadeReward)} 💎 仙玉`,
       `+${fmt(stoneBonus)} 🪙 灵石`,
       `寿元：${r.lifespan}`
     ];
-    if (unlockedArtName) rewards.push(`领悟新功法：《${unlockedArtName}》`);
+    if (isThunderTrib) {
+      rewards.unshift(`🌩️ 渡过「${tribName}」赠 +${(tribBonusPct * 100).toFixed(1)}% 修为`);
+    }
+    if (unlockedArtNames.length) {
+      rewards.push(`领悟双功法：《${unlockedArtNames.join('》/《')}》`);
+    }
     if (isMajor && r.isEndless) {
       rewards.push(`♾️ 无尽升阶 · 第 ${r.ascStep} 阶`);
-      rewards.push('先天至宝 & 逆天圣体自动共鸣暴涨！');
     }
 
-    // 手动破境全部播动画；自动破境仅在【突破大境界】时播放震撼全屏动画，小境界用提示避免频繁遮挡
     if (!isAuto || isMajor) {
       playBreakthroughSound(isMajor ? 'major' : 'minor');
       showBreakthroughAnimation({
         type: isMajor ? 'major' : 'minor',
-        kicker: (isMajor && r.isEndless) ? `♾️ 打破极限 · 无尽升阶第 ${r.ascStep} 阶` : (isMajor ? '紫气东来 · 法相蜕变 · 大道破境' : '气海圆满 · 境界精进'),
-        icon: isMajor ? '🌟' : '⚡',
+        kicker: isThunderTrib
+          ? `🌩️ 雷劫淬体 · 成功渡过「${tribName}」`
+          : ((isMajor && r.isEndless) ? `♾️ 打破极限 · 无尽升阶第 ${r.ascStep} 阶` : (isMajor ? '紫气东来 · 法相蜕变 · 大道破境' : '气海圆满 · 境界精进')),
+        icon: isThunderTrib ? '🌩️' : (isMajor ? '🌟' : '⚡'),
         customSvg: typeof getCultivatorAvatarSVG === 'function' ? getCultivatorAvatarSVG(state.realmIdx, 102, state.subIdx) : null,
         title: fullRealmName,
         subtitle: r.desc,
@@ -487,8 +516,9 @@ function attemptBreakthrough(isAuto = false, silent = false) {
       showToast(`⚡ 自动破境成功：${fullRealmName} (+${fmt(jadeReward)}💎)`, 'amber');
     }
 
+    const tribLog = isThunderTrib ? `，成功渡过 <span class="feed-fuchsia">「${tribName}」</span> 获雷劫淬体 <span class="feed-strong">+${fmt(tribBonusQi)} 修为(${(tribBonusPct * 100).toFixed(1)}%)</span>` : '';
     addLog(
-      `${isMajor ? '🌟 <span class="feed-fuchsia">' + (isAuto ? '[自动] ' : '') + '大境界突破！</span>' : '⚡ <span class="feed-amber">' + (isAuto ? '[自动] ' : '') + '破境成功！</span>'}踏入 <span class="feed-strong">${fullRealmName}</span>，获 <span class="feed-emerald">+${fmt(jadeReward)} 仙玉</span>${unlockedArtName ? `，领悟 <span class="feed-amber">《${unlockedArtName}》</span>` : ''}！`,
+      `${isMajor ? '🌟 <span class="feed-fuchsia">' + (isAuto ? '[自动] ' : '') + '大境界突破！</span>' : '⚡ <span class="feed-amber">' + (isAuto ? '[自动] ' : '') + '破境成功！</span>'}踏入 <span class="feed-strong">${fullRealmName}</span>${tribLog}，获 <span class="feed-emerald">+${fmt(jadeReward)} 仙玉</span>${unlockedArtNames.length ? `，领悟 <span class="feed-amber">《${unlockedArtNames[0]}》等双功法</span>` : ''}！`,
       isMajor ? 'major' : 'break'
     );
 
@@ -502,13 +532,48 @@ function attemptBreakthrough(isAuto = false, silent = false) {
   return true;
 }
 
-// 渡劫飞升仙界（同样支持自动突破触发）
+// 渡劫飞升仙界（需渡过「九重飞升天门仙劫」，几率同大境界破境，渡过赠送新境修为！）
 function attemptAscension(isAuto = false, silent = false) {
   if (!canAscendNow()) {
     if (!isAuto && !silent) showToast('需达到「渡劫期 · 大圆满」且修为圆满方可渡劫飞升！', 'amber');
     return false;
   }
   const req = getQiRequired();
+  const chance = getBreakthroughChance();
+  const tribName = getTribulationName(9);
+
+  if (Math.random() >= chance) {
+    const lossRatio = getBreakthroughFailLossRatio();
+    const lostQi = Math.floor(req * lossRatio);
+    state.qi = Math.max(0, state.qi - lostQi);
+    if (!silent) {
+      if (!isAuto) {
+        playBreakthroughSound('fail');
+        showBreakthroughAnimation({
+          type: 'fail',
+          kicker: `🌩️ 飞升天劫 · 「${tribName}」受阻`,
+          icon: '🌩️',
+          title: '飞升渡劫失败 · 灵气溃散',
+          subtitle: '天门雷火无情，未能冲破仙凡壁垒！建议继续积累轮回与逆天体质后再引天劫！',
+          rewards: [
+            `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
+            `当前渡劫成功率：${(chance * 100).toFixed(1)}%`
+          ]
+        });
+      } else {
+        showToast(`🌩️ 自动渡「${tribName}」失败，灵气溃散 -${fmt(lostQi)}`, 'rose');
+      }
+      addLog(`🌩️ <span class="feed-strong">${isAuto ? '[自动] ' : ''}渡「${tribName}」失败</span>（成功率 ${(chance * 100).toFixed(1)}%）：灵气溃散 <span class="feed-amber">-${fmt(lostQi)}</span>！`, 'break');
+      saveGame(false);
+      hudDirty = true;
+      flushHUD();
+      renderActiveTab();
+    } else {
+      hudDirty = true;
+    }
+    return false;
+  }
+
   state.qi = Math.max(0, state.qi - req);
   state.ascended = true;
   state.btPity = 0;
@@ -517,6 +582,11 @@ function attemptAscension(isAuto = false, silent = false) {
   if (state.realmIdx > state.maxRealmEver) state.maxRealmEver = state.realmIdx;
   state.worldId = 'w_penglai';
 
+  const tribBonusPct = Math.max(0.10, 0.50 - (9 - 4) * 0.018); // 41.0%
+  const newReq = getQiRequired(9, 0);
+  const tribBonusQi = Math.floor(newReq * tribBonusPct);
+  state.qi = Math.min(Math.floor(newReq * 1.25), state.qi + tribBonusQi);
+
   const jadeReward = Math.round(35 * getJadeMultiplier());
   state.jade += jadeReward;
 
@@ -524,15 +594,20 @@ function attemptAscension(isAuto = false, silent = false) {
     playBreakthroughSound('ascend');
     showBreakthroughAnimation({
       type: 'ascend',
-      kicker: '九重天劫已过 · 褪凡成仙',
+      kicker: `🌩️ 成功渡过「${tribName}」 · 褪凡成仙`,
       icon: '⛩️',
       customSvg: typeof getCultivatorAvatarSVG === 'function' ? getCultivatorAvatarSVG(9, 108, 0) : null,
       title: '白日飞升 · 步入人仙',
-      subtitle: '褪去凡胎，初凝仙元！解锁仙界六大圣域，永久获得 +50% 仙灵修为与 +60% 灵石转化！',
-      rewards: [`+${fmt(jadeReward)} 💎 仙玉`, '解锁仙界十二重天', '解锁蓬莱仙域', '领悟《长生人仙诀》']
+      subtitle: '褪去凡胎，初凝仙元！解锁仙界圣域，永久获得 +50% 仙灵修为与 +60% 灵石转化！',
+      rewards: [
+        `🌩️ 渡劫淬体 +${(tribBonusPct * 100).toFixed(1)}% 人仙修为`,
+        `+${fmt(jadeReward)} 💎 仙玉`,
+        '解锁蓬莱仙域',
+        '领悟《长生人仙诀》双功法'
+      ]
     });
 
-    addLog(`⛩️ <span class="feed-fuchsia">${isAuto ? '[自动] ' : ''}白日飞升仙界！</span>渡过九重天劫，踏入 <span class="feed-strong">人仙 · 初期</span>，降临蓬莱仙域！`, 'major');
+    addLog(`⛩️ <span class="feed-fuchsia">${isAuto ? '[自动] ' : ''}白日飞升仙界！</span>成功渡过「${tribName}」，踏入 <span class="feed-strong">人仙 · 初期</span> 并获雷劫淬体 <span class="feed-strong">+${fmt(tribBonusQi)} 修为</span>！`, 'major');
     saveGame(false);
     hudDirty = true;
     flushHUD();
@@ -543,14 +618,16 @@ function attemptAscension(isAuto = false, silent = false) {
   return true;
 }
 
-// 重生轮回（Prestige）
+// 重生轮回（Prestige — 动态阶梯门槛）
 function doReincarnate() {
-  if (state.realmIdx < 4) {
-    showToast('需达到「化神期」方可开启轮回转世！', 'amber');
+  const reqRealmIdx = getReincarnateReqRealm(state.prestige);
+  const reqRealmObj = getRealmByIdx(reqRealmIdx);
+  if (state.realmIdx < reqRealmIdx) {
+    showToast(`第 ${state.prestige + 1} 次轮回需达到「${reqRealmObj.name}」方可开启！`, 'amber');
     return;
   }
   const gain = getKarmaOnReincarnate();
-  if (!confirm(`确定兵解转世，开启第 ${state.prestige + 1} 世轮回，获取 +${fmt(gain)} 轮回道果？\n\n【重置】：境界、修为、灵石、丹药、秘宝、法宝、21门境界功法、当前界域。\n【永久保留】：轮回世数、轮回道果、仙玉、轮回神通、逆天体质、上古灵宠、全部宝物与三大先天至宝。\n【轮回加成】：每世永久 +20% 修为与 +25% 灵石（线性平衡），首次轮回解锁「逆天体质」！`)) {
+  if (!confirm(`确定兵解转世，开启第 ${state.prestige + 1} 世轮回，获取 +${fmt(gain)} 轮回道果？\n\n【本世门槛】：${reqRealmObj.name}\n【重置】：境界、修为、灵石、丹药、秘宝、法宝、境界功法、洞府灵脉、限时天机状态。\n【永久保留】：轮回世数、轮回道果、仙玉、轮回神通、逆天体质、上古灵宠、全部宝物与三大先天至宝。`)) {
     return;
   }
 
@@ -569,8 +646,9 @@ function doReincarnate() {
   state.pills = Object.fromEntries(PILLS.map(x => [x.id, x.id === 'p_qi' ? 5 : 0]));
   state.veins = { v_qi: 0, v_pet: 0, v_luck: 0, v_stone: 0 };
   state.burnStones = false;
+  state.activeBuffs = [];
   state.chests = 0;
-  REALMS.forEach(r => { state.arts[r.art.id] = 0; });
+  REALMS.forEach(r => { (r.arts || []).forEach(a => { state.arts[a.id] = 0; }); });
   LUCK_UPGRADES.forEach(u => { if (u.resetOnPrestige) state.luckUpgrades[u.id] = 0; });
   PET_LUCK_UPGRADES.forEach(u => { if (u.resetOnPrestige) state.petLuckUpgrades[u.id] = 0; });
 
@@ -580,7 +658,12 @@ function doReincarnate() {
     kicker: '轮回转世 · 再入仙途',
     icon: '🔄',
     title: `第 ${state.prestige} 世轮回开启`,
-    subtitle: state.prestige === 1 ? '已开启「🧬 逆天体质」洗髓池！消耗轮回道果与仙玉即可觉醒至高圣体！' : '携宿慧重修大道，此世必将更进一步！',
+    subtitle: state.prestige === 1 ? '已开启「🧬 逆天体质」洗髓池与灵器/四象圣兽池！'
+      : state.prestige === 10 ? '✨ 满 10 世！已解封第 7 体「永恒仙体」、仙器与洪荒神兽池！'
+      : state.prestige === 15 ? '🌌 满 15 世！已解封最高阶「三大先天至宝」掉落池！'
+      : state.prestige === 20 ? '✨ 满 20 世！已解封第 8 体「混沌神体」！'
+      : state.prestige === 30 ? '👑 满 30 世！已解封终极第 9 体「鸿蒙至尊体」！'
+      : '携宿慧重修大道，此世必将更进一步！',
     rewards: [`+${fmt(gain)} 🍑 轮回道果`, `永久 +${state.prestige * 20}% 修为`, `永久 +${state.prestige * 25}% 灵石`]
   });
 
@@ -616,4 +699,246 @@ function openChests(count = 1) {
   hudDirty = true;
   flushHUD();
   renderActiveTab();
+}
+
+
+// ==================== ⚡ 天机异动 · 机缘与劫难（突发状况，绝不卡死挂机） ====================
+let activeRandomEvent = null;
+let randomEventTimer = null;
+let nextRandomEventAt = Date.now() + 75000; // 开局 75 秒后开始可能触发
+
+function getEstimatedQiPerMinute() {
+  const world = getWorld();
+  const flat = getArtsFlatGains();
+  const cd = Math.max(0.20, getCooldownSeconds());
+  const ticksPerMin = 60 / cd;
+  const qiPerTick = (world.qiBase + flat.qiAdd) * getQiMultiplier();
+  return Math.max(10, Math.round(qiPerTick * ticksPerMin));
+}
+
+function addTimedBuff(id, label, qiMult, durationSec, isDebuff = false) {
+  const expiresAt = Date.now() + durationSec * 1000;
+  if (!Array.isArray(state.activeBuffs)) state.activeBuffs = [];
+  state.activeBuffs = state.activeBuffs.filter(b => b.id !== id);
+  state.activeBuffs.push({ id, label, qiMult, expiresAt, isDebuff });
+  hudDirty = true;
+}
+
+function trySpawnRandomEvent() {
+  if (activeRandomEvent) return;
+  const now = Date.now();
+  if (now < nextRandomEventAt) return;
+  // 每次前台吐纳约 2.8% 概率触发，平均间隔 2 ~ 3 分钟
+  if (Math.random() > 0.028) return;
+
+  const pool = ['ev_rift', 'ev_enlighten', 'ev_alchemist', 'ev_demon', 'ev_vein_drain'];
+  const pickId = pool[Math.floor(Math.random() * pool.length)];
+  const expiresAt = now + 25000; // 25 秒抉择倒计时
+
+  if (pickId === 'ev_rift') {
+    const cost = Math.max(50, Math.floor(state.stones * 0.10));
+    activeRandomEvent = {
+      id: 'ev_rift',
+      kind: 'opportunity',
+      icon: '🌌',
+      title: '太古秘境裂缝',
+      desc: '虚空撕开一道上古灵缝，深处隐约传来至宝气息！',
+      cost,
+      expiresAt,
+      defaultIdx: 1,
+      choices: [
+        { label: `深入探宝 (-${fmt(cost)}灵石)`, hint: '70% 获大量仙玉+2秘宝+极低概率出至宝' },
+        { label: '外围拾遗 (稳妥)', hint: '稳拿 1 秘宝 + 微弱概率拾得宝物' }
+      ]
+    };
+  } else if (pickId === 'ev_enlighten') {
+    activeRandomEvent = {
+      id: 'ev_enlighten',
+      kind: 'opportunity',
+      icon: '📜',
+      title: '仙人遗刻顿悟',
+      desc: '山崖石壁显化上古剑仙留下的大道真意，灵光扑面！',
+      expiresAt,
+      defaultIdx: 1,
+      choices: [
+        { label: '潜心参悟 (45秒修为×2)', hint: '接下来 45 秒吐纳修为翻倍 (2x)' },
+        { label: '直接炼化 (+15%修为)', hint: '立刻获得当前境界需求 15% 修为' }
+      ]
+    };
+  } else if (pickId === 'ev_alchemist') {
+    const unlockedPills = PILLS.filter(p => state.realmIdx >= p.reqRealm);
+    const bestPill = unlockedPills[unlockedPills.length - 1] || PILLS[0];
+    const cost = Math.min(Math.floor(state.stones * 0.30), Math.floor(bestPill.cost * 25));
+    const finalCost = Math.max(bestPill.cost * 5, cost);
+    activeRandomEvent = {
+      id: 'ev_alchemist',
+      kind: 'opportunity',
+      icon: '🧙',
+      title: '游方神秘丹师',
+      desc: `一位白发丹尊路过洞府，愿以低价割爱 100 颗「${bestPill.name}」！`,
+      pillId: bestPill.id,
+      pillName: bestPill.name,
+      cost: finalCost,
+      expiresAt,
+      defaultIdx: 1,
+      choices: [
+        { label: `重金求购 (-${fmt(finalCost)}灵石)`, hint: `直接获得「${bestPill.name}」×100 颗` },
+        { label: '拱手相送 (免费)', hint: '获赠少量灵石，平安离去' }
+      ]
+    };
+  } else if (pickId === 'ev_demon') {
+    const ratio = 0.20 + Math.random() * 0.30; // 20% ~ 50% 灵石
+    const cost = Math.floor(state.stones * ratio);
+    const rewardMins = Math.min(5, 1 + Math.floor(state.realmIdx / 5)); // 1 ~ 5 分钟修为
+    activeRandomEvent = {
+      id: 'ev_demon',
+      kind: 'calamity',
+      icon: '😈',
+      title: '域外心魔入侵',
+      desc: `心魔趁吐纳之机潜入识海！散财镇压可反获 ${rewardMins} 分钟吐纳修为！`,
+      cost,
+      ratioPct: Math.round(ratio * 100),
+      rewardMins,
+      expiresAt,
+      defaultIdx: 0,
+      choices: [
+        { label: `散财镇压 (-${Math.round(ratio * 100)}%灵石)`, hint: `花 ${fmt(cost)} 灵石，反获 ${rewardMins} 分钟修为` },
+        { label: '硬扛心魔 (50%搏命)', hint: '胜 +15% 境界修为 / 败 -12% 当前修为' }
+      ]
+    };
+  } else {
+    const ratio = 0.20 + Math.random() * 0.30; // 20% ~ 50% 灵石
+    const cost = Math.floor(state.stones * ratio);
+    const debuffMins = Math.min(15, 1 + Math.floor(state.realmIdx * 0.6)); // 1 ~ 15 分钟
+    activeRandomEvent = {
+      id: 'ev_vein_drain',
+      kind: 'calamity',
+      icon: '🌪️',
+      title: '灵脉反噬 · 天地枯竭',
+      desc: `方圆千里灵脉震荡紊乱！若不及时布阵消除，修为产出将减半持续 ${debuffMins} 分钟！`,
+      cost,
+      ratioPct: Math.round(ratio * 100),
+      debuffMins,
+      expiresAt,
+      defaultIdx: 1,
+      choices: [
+        { label: `布阵消除 (-${Math.round(ratio * 100)}%灵石)`, hint: `花 ${fmt(cost)} 灵石立即消除并获 1 秘宝` },
+        { label: `静待平息 (${debuffMins}分修为减半)`, hint: `不花灵石，承受 ${debuffMins} 分钟修为 ×0.5` }
+      ]
+    };
+  }
+
+  if (typeof renderRandomEventBanner === 'function') renderRandomEventBanner();
+  clearTimeout(randomEventTimer);
+  randomEventTimer = setTimeout(() => {
+    if (activeRandomEvent) resolveRandomEvent(activeRandomEvent.defaultIdx, true);
+  }, 25000);
+}
+
+function resolveRandomEvent(choiceIdx, isTimeout = false) {
+  const ev = activeRandomEvent;
+  if (!ev) return;
+  activeRandomEvent = null;
+  clearTimeout(randomEventTimer);
+  // 下次事件冷却 110 ~ 170 秒
+  nextRandomEventAt = Date.now() + 110000 + Math.floor(Math.random() * 60000);
+
+  const reqQi = getQiRequired();
+  const tag = isTimeout ? '[自动应对] ' : '';
+
+  if (ev.id === 'ev_rift') {
+    if (choiceIdx === 0 && state.stones >= ev.cost) {
+      state.stones -= ev.cost;
+      if (Math.random() < 0.70) {
+        const jadeGain = Math.max(3, Math.round((6 + state.realmIdx * 2) * getJadeMultiplier()));
+        state.jade += jadeGain;
+        state.chests += 2;
+        addLog(`🌌 ${tag}<span class="feed-emerald">深入太古秘境满载而归！</span>获 <span class="feed-emerald">+${fmt(jadeGain)} 仙玉</span> 与 <span class="feed-amber">+2 机缘秘宝</span>！`, 'treasure');
+        showToast(`🌌 探宝成功！+${fmt(jadeGain)}💎 +2秘宝`, 'emerald');
+        // 极低概率额外触发至宝判定（仅在达标世数下极小概率出先天至宝）
+        if (Math.random() < 0.012) {
+          rollRelicDrops(1, false, 2.5);
+        } else if (state.prestige >= 15 && Math.random() < 0.0003) {
+          const unownedSup = RELICS.filter(r => r.unique && !(state.relics[r.id] > 0));
+          if (unownedSup.length > 0) {
+            const sup = unownedSup[Math.floor(Math.random() * unownedSup.length)];
+            state.relics[sup.id] = 1;
+            state.totalRelicsFound = (state.totalRelicsFound || 0) + 1;
+            addLog(`🌌 <span class="feed-fuchsia">【秘境惊世奇遇！】</span>竟在太古裂缝深处寻得先天至宝 <span class="feed-amber">${sup.icon}「${sup.name}」</span>！`, 'major');
+            playPhysiqueSound('ph_hongmeng');
+          }
+        }
+      } else {
+        const backStone = Math.max(20, Math.round(ev.cost * 0.4));
+        state.stones += backStone;
+        addLog(`🌌 ${tag}深入秘境遭遇禁制，仅寻回 <span class="feed-amber">+${fmt(backStone)} 灵石</span>。`, 'default');
+        showToast('🌌 秘境禁制重重，仅寻回少量灵石', 'amber');
+      }
+    } else {
+      state.chests += 1;
+      addLog(`🌌 ${tag}在太古秘境外围拾遗，稳获 <span class="feed-emerald">+1 机缘秘宝</span>。`, 'treasure');
+      if (!isTimeout) showToast('🌌 外围拾遗：+1 机缘秘宝', 'cyan');
+      if (Math.random() < 0.003) rollRelicDrops(1, false, 1.5);
+    }
+  } else if (ev.id === 'ev_enlighten') {
+    if (choiceIdx === 0) {
+      addTimedBuff('buff_enlighten', '📜 仙人顿悟 ×2修为', 2.0, 45, false);
+      addLog(`📜 ${tag}<span class="feed-fuchsia">潜心参悟仙人遗刻！</span>接下来 <strong>45 秒</strong>吐纳修为 <strong>×2</strong>！`, 'major');
+      showToast('📜 仙人顿悟：45秒内吐纳修为 ×2！', 'fuchsia');
+    } else {
+      const qiAdd = Math.max(10, Math.floor(reqQi * 0.15));
+      state.qi = Math.min(Math.floor(reqQi * 1.25), state.qi + qiAdd);
+      addLog(`📜 ${tag}直接炼化仙人遗刻，立获 <span class="feed-strong">+${fmt(qiAdd)} 修为 (15%)</span>！`, 'break');
+      if (!isTimeout) showToast(`📜 炼化遗刻：+${fmt(qiAdd)} 修为`, 'emerald');
+    }
+  } else if (ev.id === 'ev_alchemist') {
+    if (choiceIdx === 0 && state.stones >= ev.cost) {
+      state.stones -= ev.cost;
+      state.pills[ev.pillId] = (state.pills[ev.pillId] || 0) + 100;
+      if (!state.activePill) state.activePill = ev.pillId;
+      addLog(`🧙 ${tag}向神秘丹师购得 <span class="feed-emerald">${ev.pillName} ×100 颗</span>！`, 'treasure');
+      showToast(`🧙 获得「${ev.pillName}」×100 颗！`, 'emerald');
+    } else {
+      const gift = Math.max(50, Math.round(getBurnStoneCost() * 2));
+      state.stones += gift;
+      addLog(`🧙 ${tag}拱手相送丹师，获赠 <span class="feed-amber">+${fmt(gift)} 灵石</span>。`, 'default');
+      if (!isTimeout) showToast(`🧙 丹师赠礼：+${fmt(gift)} 灵石`, 'cyan');
+    }
+  } else if (ev.id === 'ev_demon') {
+    if (choiceIdx === 0) {
+      const spent = Math.min(state.stones, ev.cost);
+      state.stones -= spent;
+      const qiAdd = Math.max(20, Math.round(getEstimatedQiPerMinute() * ev.rewardMins));
+      state.qi = Math.min(Math.floor(reqQi * 1.25), state.qi + qiAdd);
+      addLog(`😈 ${tag}散财 <span class="feed-amber">-${fmt(spent)} 灵石</span> 镇压域外心魔，道心大进，获 <span class="feed-strong">+${fmt(qiAdd)} 修为 (${ev.rewardMins}分钟)</span>！`, 'break');
+      if (!isTimeout) showToast(`😈 心魔已除！获 ${ev.rewardMins} 分钟修为 (+${fmt(qiAdd)})`, 'emerald');
+    } else {
+      if (Math.random() < 0.50) {
+        const qiAdd = Math.max(10, Math.floor(reqQi * 0.15));
+        state.qi = Math.min(Math.floor(reqQi * 1.25), state.qi + qiAdd);
+        addLog(`😈 ${tag}<span class="feed-emerald">硬扛心魔大胜！</span>斩灭心魔，顿悟 <span class="feed-strong">+${fmt(qiAdd)} 修为 (15%)</span>！`, 'major');
+        showToast(`😈 斩魔成功！+${fmt(qiAdd)} 修为`, 'emerald');
+      } else {
+        const qiLoss = Math.floor(state.qi * 0.12);
+        state.qi = Math.max(0, state.qi - qiLoss);
+        addLog(`😈 ${tag}硬扛心魔受挫，灵气溃散 <span class="feed-amber">-${fmt(qiLoss)} 修为</span>！`, 'break');
+        showToast(`😈 心魔反噬，损失 ${fmt(qiLoss)} 修为`, 'rose');
+      }
+    }
+  } else if (ev.id === 'ev_vein_drain') {
+    if (choiceIdx === 0 && state.stones >= ev.cost) {
+      state.stones -= ev.cost;
+      state.chests += 1;
+      addLog(`🌪️ ${tag}消耗 <span class="feed-amber">-${fmt(ev.cost)} 灵石</span> 布阵修复灵脉，反获 <span class="feed-emerald">+1 机缘秘宝</span>！`, 'treasure');
+      showToast('🌪️ 灵脉已修复！+1 机缘秘宝', 'emerald');
+    } else {
+      addTimedBuff('debuff_vein', `🌪️ 灵脉枯竭 ×0.5修为`, 0.5, ev.debuffMins * 60, true);
+      addLog(`🌪️ ${tag}灵脉反噬未除，接下来 <strong>${ev.debuffMins} 分钟</strong>内吐纳修为减半！`, 'break');
+      if (!isTimeout) showToast(`🌪️ 灵脉枯竭：${ev.debuffMins}分钟内修为 ×0.5`, 'rose');
+    }
+  }
+
+  if (typeof renderRandomEventBanner === 'function') renderRandomEventBanner();
+  hudDirty = true;
+  flushHUD();
 }

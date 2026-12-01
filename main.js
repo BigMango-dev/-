@@ -79,7 +79,7 @@ function postAwaySummary(elapsedSec, before, label = '后台闭关') {
   if (dChests > 0) parts.push(`<span class="feed-emerald">+${dChests} 机缘秘宝</span>`);
   if (state.realmIdx > before.realmIdx || (state.realmIdx === before.realmIdx && state.subIdx > before.subIdx)) {
     const rNow = getRealm();
-    const shortR = rNow.name.length > 10 ? '创世大天尊境' : rNow.name;
+    const shortR = rNow.name.length > 16 ? '创世大天尊境' : rNow.name;
     parts.push(`<span class="feed-fuchsia">自动破境至 ${shortR}·${SUB_REALMS[state.subIdx]}</span>`);
   }
   addLog(`🌙 <span class="feed-strong">${label} (${fmtDur(elapsedSec)})：</span>${parts.join(' • ')}`, 'break');
@@ -340,6 +340,9 @@ document.getElementById('btn-hard-reset').onclick = () => {
 // 定时任务与启动
 setInterval(() => saveGame(false), 15000);
 setInterval(refreshAffordability, 750);
+setInterval(() => {
+  if (typeof updateActiveBuffsBar === 'function') updateActiveBuffsBar();
+}, 1000);
 
 loadGame();
 if (state.lastActiveAt && state.autoMeditate) {

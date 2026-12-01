@@ -26,6 +26,8 @@ const DOM = {
   worldDesc: document.getElementById('ui-world-desc'),
   worldMult: document.getElementById('ui-world-mult'),
   stageStatus: document.getElementById('stage-status-text'),
+  activeBuffsBar: document.getElementById('active-buffs-bar'),
+  randomEventBanner: document.getElementById('random-event-banner'),
   sprite: document.getElementById('meditate-sprite'),
   medBtn: document.getElementById('btn-meditate'),
   cdFill: document.getElementById('cooldown-bar-fill'),
@@ -895,6 +897,118 @@ function getPhysiqueAwakeningSVG(phId) {
 }
 
 let paOverlayTimer = null;
+let paCanvasRaf = null;
+
+function stopPhysiqueAwakeningAnim() {
+  clearTimeout(paOverlayTimer);
+  if (paCanvasRaf) {
+    cancelAnimationFrame(paCanvasRaf);
+    paCanvasRaf = null;
+  }
+  const overlay = document.getElementById('physique-awakening-overlay');
+  if (overlay) {
+    overlay.classList.add('hidden');
+    overlay.classList.remove('pa-active');
+  }
+  const beamsWrap = document.getElementById('pa-beams');
+  if (beamsWrap) beamsWrap.innerHTML = '';
+  const emb = document.getElementById('pa-emblem');
+  if (emb) emb.innerHTML = '';
+  const canvas = document.getElementById('pa-canvas');
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+function startPhysiqueCanvas(palette, pCount, shockCount) {
+  const canvas = document.getElementById('pa-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const cx = w * 0.5;
+  const cy = h * 0.5;
+  const particles = [];
+  for (let i = 0; i < pCount; i++) {
+    const ang = (Math.PI * 2 * i) / pCount + (Math.random() - 0.5) * 0.4;
+    const speed = 130 + Math.random() * 290;
+    particles.push({
+      ang,
+      speed,
+      r: 2.2 + Math.random() * 3.8,
+      col: palette[i % palette.length],
+      delay: Math.random() * 0.25,
+      life: 0.9 + Math.random() * 0.9
+    });
+  }
+  const shocks = [];
+  for (let i = 0; i < shockCount; i++) {
+    shocks.push({
+      col: palette[i % palette.length],
+      delay: i * 0.20,
+      dur: 1.0 + i * 0.25
+    });
+  }
+
+  const t0 = performance.now();
+  function frame(now) {
+    const elapsed = (now - t0) / 1000;
+    ctx.clearRect(0, 0, w, h);
+    let alive = false;
+
+    for (const sh of shocks) {
+      const dt = elapsed - sh.delay;
+      if (dt < 0 || dt > sh.dur) continue;
+      alive = true;
+      const p = dt / sh.dur;
+      const ease = 1 - Math.pow(1 - p, 3);
+      const rad = 70 + ease * Math.min(w, h) * 0.52;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, (1 - p) * 0.85);
+      ctx.strokeStyle = sh.col;
+      ctx.lineWidth = Math.max(1.5, 6 * (1 - p));
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const pt of particles) {
+      const dt = elapsed - pt.delay;
+      if (dt < 0 || dt > pt.life) continue;
+      alive = true;
+      const p = dt / pt.life;
+      const ease = 1 - Math.pow(1 - p, 2.4);
+      const dist = ease * pt.speed * 1.35;
+      const x = cx + Math.cos(pt.ang) * dist;
+      const y = cy + Math.sin(pt.ang) * dist;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - p);
+      ctx.fillStyle = pt.col;
+      ctx.beginPath();
+      ctx.arc(x, y, pt.r * (1 - p * 0.35), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (alive && elapsed < 3.5) {
+      paCanvasRaf = requestAnimationFrame(frame);
+    } else {
+      paCanvasRaf = null;
+    }
+  }
+  if (paCanvasRaf) cancelAnimationFrame(paCanvasRaf);
+  paCanvasRaf = requestAnimationFrame(frame);
+}
+
 function showPhysiqueAwakeningAnimation(ph, isReplay = false) {
   const overlay = document.getElementById('physique-awakening-overlay');
   if (!overlay) return;
@@ -903,27 +1017,27 @@ function showPhysiqueAwakeningAnimation(ph, isReplay = false) {
   const isHongmeng = ph.id === 'ph_hongmeng';
 
   const themes = {
-    ph_heart:    { bg: 'radial-gradient(circle, rgba(34,211,238,0.45), rgba(14,116,144,0.2), #050a14 75%)', card: 'border-cyan-400/75 from-cyan-950/95 via-xian-900/95 to-xian-950/95 shadow-[0_0_65px_rgba(34,211,238,0.55)]', tierCls: 'bg-cyan-500/20 border-cyan-300/60 text-cyan-200', palette: ['#67e8f9','#38bdf8','#f0abfc','#ffffff'], beams: 6, shocks: 2, pCount: 48 },
-    ph_blood:    { bg: 'radial-gradient(circle, rgba(244,63,94,0.5), rgba(136,19,55,0.28), #0a0408 75%)',  card: 'border-rose-500/80 from-rose-950/95 via-xian-900/95 to-black/95 shadow-[0_0_70px_rgba(244,63,94,0.6)]',   tierCls: 'bg-rose-500/20 border-rose-400/60 text-rose-200', palette: ['#fb7185','#f43f5e','#fda4af','#fde047'], beams: 8, shocks: 2, pCount: 54 },
-    ph_bone:     { bg: 'radial-gradient(circle, rgba(251,191,36,0.5), rgba(180,83,9,0.25), #0c0905 75%)',  card: 'border-amber-400/80 from-amber-950/95 via-xian-900/95 to-xian-950/95 shadow-[0_0_70px_rgba(251,191,36,0.6)]', tierCls: 'bg-amber-500/20 border-amber-300/60 text-amber-200', palette: ['#fde047','#f59e0b','#ffffff','#fef08a'], beams: 8, shocks: 2, pCount: 54 },
-    ph_eye:      { bg: 'radial-gradient(circle, rgba(168,85,247,0.52), rgba(76,29,149,0.28), #090614 75%)',card: 'border-purple-400/80 from-purple-950/95 via-xian-900/95 to-xian-950/95 shadow-[0_0_75px_rgba(168,85,247,0.6)]', tierCls: 'bg-purple-500/20 border-purple-300/60 text-purple-200', palette: ['#c084fc','#fde047','#e879f9','#ffffff'], beams: 8, shocks: 2, pCount: 58 },
-    ph_dao:      { bg: 'radial-gradient(circle, rgba(45,212,191,0.48), rgba(15,118,110,0.25), #060e14 75%)',card: 'border-teal-300/80 from-teal-950/95 via-xian-900/95 to-xian-950/95 shadow-[0_0_75px_rgba(45,212,191,0.6)]', tierCls: 'bg-teal-500/20 border-teal-300/60 text-teal-200', palette: ['#5eead4','#fde047','#ffffff','#38bdf8'], beams: 10, shocks: 2, pCount: 60 },
-    ph_ancient:  { bg: 'radial-gradient(circle, rgba(245,158,11,0.55), rgba(185,28,28,0.3), #0e0604 75%)', card: 'border-amber-400/85 from-amber-950/95 via-red-950/90 to-black/95 shadow-[0_0_80px_rgba(245,158,11,0.65)]', tierCls: 'bg-amber-500/25 border-amber-300/70 text-amber-200', palette: ['#fde047','#f59e0b','#ef4444','#ffffff'], beams: 10, shocks: 3, pCount: 66 },
-    // 最后三大至高体质：满屏华丽光柱、三重震荡波、海量星辉粒子、震屏效果
-    ph_eternal:  { bg: 'radial-gradient(circle, rgba(254,240,138,0.62), rgba(45,212,191,0.38), #071422 76%)', card: 'border-amber-300/90 from-teal-950/95 via-amber-950/85 to-xian-950/95 shadow-[0_0_95px_rgba(253,224,71,0.75)]', tierCls: 'bg-amber-400/25 border-amber-200 text-amber-100', palette: ['#fde047','#5eead4','#ffffff','#fef08a','#34d399'], beams: 14, shocks: 3, pCount: 82 },
-    ph_chaos:    { bg: 'radial-gradient(circle, rgba(192,132,252,0.65), rgba(56,189,248,0.35), #060312 76%)', card: 'border-fuchsia-400/90 from-purple-950/95 via-indigo-950/90 to-black/95 shadow-[0_0_105px_rgba(217,70,239,0.8)]', tierCls: 'bg-fuchsia-500/25 border-fuchsia-300 text-fuchsia-100', palette: ['#e879f9','#38bdf8','#fde047','#a855f7','#ffffff'], beams: 16, shocks: 3, pCount: 92 },
-    ph_hongmeng: { bg: 'radial-gradient(circle, rgba(253,224,71,0.72), rgba(217,70,239,0.52), rgba(59,7,100,0.45) 55%, #070210 82%)', card: 'border-amber-200 from-fuchsia-950/95 via-amber-950/90 to-indigo-950/95 shadow-[0_0_130px_rgba(253,224,71,0.9)]', tierCls: 'bg-gradient-to-r from-amber-400/35 to-fuchsia-500/35 border-amber-200 text-amber-100', palette: ['#fde047','#f0abfc','#ffffff','#38bdf8','#f59e0b','#e879f9'], beams: 20, shocks: 4, pCount: 115 }
+    ph_heart:    { bg: 'radial-gradient(circle, rgba(34,211,238,0.42), rgba(14,116,144,0.18), #050a14 75%)', card: 'border-cyan-400/75 from-cyan-950/95 via-xian-900/95 to-xian-950/95 shadow-[0_0_45px_rgba(34,211,238,0.45)]', tierCls: 'bg-cyan-500/20 border-cyan-300/60 text-cyan-200', palette: ['#67e8f9','#38bdf8','#f0abfc','#ffffff'], beams: 6, shocks: 2, pCount: 44 },
+    ph_blood:    { bg: 'radial-gradient(circle, rgba(244,63,94,0.46), rgba(136,19,55,0.24), #0a0408 75%)',  card: 'border-rose-500/80 from-rose-950/95 via-xian-900/95 to-black/95 shadow-[0_0_50px_rgba(244,63,94,0.5)]',   tierCls: 'bg-rose-500/20 border-rose-400/60 text-rose-200', palette: ['#fb7185','#f43f5e','#fda4af','#fde047'], beams: 6, shocks: 2, pCount: 48 },
+    ph_bone:     { bg: 'radial-gradient(circle, rgba(251,191,36,0.46), rgba(180,83,9,0.22), #0c0905 75%)',  card: 'border-amber-400/80 from-amber-950/95 via-xian-900/95 to-xian-950/95 shadow-[0_0_50px_rgba(251,191,36,0.5)]', tierCls: 'bg-amber-500/20 border-amber-300/60 text-amber-200', palette: ['#fde047','#f59e0b','#ffffff','#fef08a'], beams: 6, shocks: 2, pCount: 48 },
+    ph_eye:      { bg: 'radial-gradient(circle, rgba(168,85,247,0.48), rgba(76,29,149,0.24), #090614 75%)',card: 'border-purple-400/80 from-purple-950/95 via-xian-900/95 to-xian-950/95 shadow-[0_0_55px_rgba(168,85,247,0.5)]', tierCls: 'bg-purple-500/20 border-purple-300/60 text-purple-200', palette: ['#c084fc','#fde047','#e879f9','#ffffff'], beams: 6, shocks: 2, pCount: 52 },
+    ph_dao:      { bg: 'radial-gradient(circle, rgba(45,212,191,0.44), rgba(15,118,110,0.22), #060e14 75%)',card: 'border-teal-300/80 from-teal-950/95 via-xian-900/95 to-xian-950/95 shadow-[0_0_55px_rgba(45,212,191,0.5)]', tierCls: 'bg-teal-500/20 border-teal-300/60 text-teal-200', palette: ['#5eead4','#fde047','#ffffff','#38bdf8'], beams: 8, shocks: 2, pCount: 54 },
+    ph_ancient:  { bg: 'radial-gradient(circle, rgba(245,158,11,0.50), rgba(185,28,28,0.26), #0e0604 75%)', card: 'border-amber-400/85 from-amber-950/95 via-red-950/90 to-black/95 shadow-[0_0_60px_rgba(245,158,11,0.55)]', tierCls: 'bg-amber-500/25 border-amber-300/70 text-amber-200', palette: ['#fde047','#f59e0b','#ef4444','#ffffff'], beams: 8, shocks: 3, pCount: 60 },
+    ph_eternal:  { bg: 'radial-gradient(circle, rgba(254,240,138,0.56), rgba(45,212,191,0.32), #071422 76%)', card: 'border-amber-300/90 from-teal-950/95 via-amber-950/85 to-xian-950/95 shadow-[0_0_70px_rgba(253,224,71,0.6)]', tierCls: 'bg-amber-400/25 border-amber-200 text-amber-100', palette: ['#fde047','#5eead4','#ffffff','#fef08a','#34d399'], beams: 8, shocks: 3, pCount: 72 },
+    ph_chaos:    { bg: 'radial-gradient(circle, rgba(192,132,252,0.58), rgba(56,189,248,0.30), #060312 76%)', card: 'border-fuchsia-400/90 from-purple-950/95 via-indigo-950/90 to-black/95 shadow-[0_0_75px_rgba(217,70,239,0.65)]', tierCls: 'bg-fuchsia-500/25 border-fuchsia-300 text-fuchsia-100', palette: ['#e879f9','#38bdf8','#fde047','#a855f7','#ffffff'], beams: 10, shocks: 3, pCount: 80 },
+    ph_hongmeng: { bg: 'radial-gradient(circle, rgba(253,224,71,0.64), rgba(217,70,239,0.44), rgba(59,7,100,0.40) 55%, #070210 82%)', card: 'border-amber-200 from-fuchsia-950/95 via-amber-950/90 to-indigo-950/95 shadow-[0_0_85px_rgba(253,224,71,0.75)]', tierCls: 'bg-gradient-to-r from-amber-400/35 to-fuchsia-500/35 border-amber-200 text-amber-100', palette: ['#fde047','#f0abfc','#ffffff','#38bdf8','#f59e0b','#e879f9'], beams: 10, shocks: 4, pCount: 90 }
   };
   const cfg = themes[ph.id] || themes.ph_eternal;
 
   document.getElementById('pa-aurora').style.background = cfg.bg;
   const flash = document.getElementById('pa-flash');
   flash.style.background = isHongmeng
-    ? 'radial-gradient(circle, #ffffff, rgba(253,224,71,0.95), rgba(217,70,239,0.65), transparent 76%)'
+    ? 'radial-gradient(circle, #ffffff, rgba(253,224,71,0.9), rgba(217,70,239,0.55), transparent 76%)'
     : `radial-gradient(circle, #ffffff, ${cfg.palette[0]}, transparent 72%)`;
 
   const card = document.getElementById('pa-card');
-  card.className = `relative z-10 max-w-lg w-full text-center space-y-3 px-6 py-7 rounded-3xl border bg-gradient-to-b ${cfg.card}`;
+  const shakeCls = (isTop3 || ph.id === 'ph_ancient' || ph.id === 'ph_blood') ? ' pa-card-shake' : '';
+  card.className = `relative z-10 max-w-lg w-full text-center space-y-3 px-6 py-7 rounded-3xl border bg-gradient-to-b ${cfg.card}${shakeCls}`;
 
   const tierEl = document.getElementById('pa-tier');
   tierEl.className = `inline-block px-3.5 py-1 rounded-full text-[11px] font-black tracking-[0.26em] uppercase border ${cfg.tierCls}`;
@@ -946,76 +1060,106 @@ function showPhysiqueAwakeningAnimation(ph, isReplay = false) {
     `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-black/50 border border-amber-300/50 text-amber-100">${r}</span>`
   ).join('');
 
-  // 生成满屏放射光柱
+  // 精简合成层光柱（最多 10 道，使用 DocumentFragment 一次性插入防重排）
   const beamsWrap = document.getElementById('pa-beams');
   beamsWrap.innerHTML = '';
+  const frag = document.createDocumentFragment();
   for (let i = 0; i < cfg.beams; i++) {
     const b = document.createElement('div');
     b.className = 'pa-beam';
     const ang = (180 / cfg.beams) * i;
     const col = cfg.palette[i % cfg.palette.length];
     b.style.setProperty('--ang', `${ang}deg`);
-    b.style.setProperty('--bw', `${isTop3 ? 28 : 18}px`);
-    b.style.background = `linear-gradient(180deg, transparent 0%, ${col}33 30%, ${col}88 50%, ${col}33 70%, transparent 100%)`;
+    b.style.setProperty('--bw', `${isTop3 ? 24 : 16}px`);
+    b.style.background = `linear-gradient(180deg, transparent 0%, ${col}2e 30%, ${col}77 50%, ${col}2e 70%, transparent 100%)`;
     b.style.animationDelay = `${(i % 4) * 0.25}s`;
-    beamsWrap.appendChild(b);
+    frag.appendChild(b);
   }
+  beamsWrap.appendChild(frag);
 
-  // 生成多层扩散冲击波
-  const shocksWrap = document.getElementById('pa-shockwaves');
-  shocksWrap.innerHTML = '';
-  for (let i = 0; i < cfg.shocks; i++) {
-    const sh = document.createElement('div');
-    sh.className = 'pa-shock-ring';
-    sh.style.borderColor = cfg.palette[i % cfg.palette.length];
-    sh.style.boxShadow = `0 0 32px ${cfg.palette[i % cfg.palette.length]}`;
-    sh.style.setProperty('--dur', `${1.15 + i * 0.35}s`);
-    sh.style.setProperty('--delay', `${i * 0.22}s`);
-    shocksWrap.appendChild(sh);
-  }
-
-  // 生成星辉粒子喷发
-  const pWrap = document.getElementById('pa-particles');
-  pWrap.innerHTML = '';
-  for (let i = 0; i < cfg.pCount; i++) {
-    const p = document.createElement('span');
-    p.className = 'pa-particle';
-    const angle = (Math.PI * 2 * i) / cfg.pCount + (Math.random() - 0.5) * 0.35;
-    const dist = 140 + Math.random() * (isTop3 ? 420 : 280);
-    const size = (isTop3 ? 5 : 4) + Math.random() * (isHongmeng ? 8 : 6);
-    const col = cfg.palette[i % cfg.palette.length];
-    p.style.width = `${size}px`;
-    p.style.height = `${size}px`;
-    p.style.background = col;
-    p.style.boxShadow = `0 0 ${size * 2.2}px ${col}`;
-    p.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
-    p.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
-    p.style.setProperty('--dur', `${1.0 + Math.random() * 1.1}s`);
-    p.style.setProperty('--delay', `${Math.random() * 0.35}s`);
-    pWrap.appendChild(p);
-  }
-
-  overlay.classList.remove('hidden', 'pa-active', 'pa-shake');
+  overlay.classList.remove('hidden', 'pa-active');
   flash.classList.remove('bt-anim-flash');
   void overlay.offsetWidth;
   overlay.classList.add('pa-active');
-  if (isTop3 || ph.id === 'ph_ancient' || ph.id === 'ph_blood') {
-    overlay.classList.add('pa-shake');
-  }
   flash.classList.add('bt-anim-flash');
 
+  // 使用单张 <canvas> 60 FPS 绘制粒子爆发与震荡冲击波（彻底消除 DOM 卡顿）
+  startPhysiqueCanvas(cfg.palette, cfg.pCount, cfg.shocks);
   if (typeof playPhysiqueSound === 'function') playPhysiqueSound(ph.id);
 
   clearTimeout(paOverlayTimer);
-  paOverlayTimer = setTimeout(() => {
-    overlay.classList.add('hidden');
-  }, isHongmeng ? 5200 : isTop3 ? 4500 : 3600);
+  paOverlayTimer = setTimeout(stopPhysiqueAwakeningAnim, isHongmeng ? 4800 : isTop3 ? 4200 : 3400);
 }
 
-document.getElementById('physique-awakening-overlay')?.addEventListener('click', () => {
-  clearTimeout(paOverlayTimer);
-  document.getElementById('physique-awakening-overlay').classList.add('hidden');
-});
+document.getElementById('physique-awakening-overlay')?.addEventListener('click', stopPhysiqueAwakeningAnim);
+
+// ==================== ⚡ 天机异动横幅 & 限时状态胶囊渲染 ====================
+function renderRandomEventBanner() {
+  if (!DOM.randomEventBanner) return;
+  if (typeof activeRandomEvent === 'undefined' || !activeRandomEvent) {
+    DOM.randomEventBanner.classList.add('hidden');
+    DOM.randomEventBanner.innerHTML = '';
+    return;
+  }
+  const ev = activeRandomEvent;
+  const remSec = Math.max(0, Math.ceil((ev.expiresAt - Date.now()) / 1000));
+  const isCal = ev.kind === 'calamity';
+
+  DOM.randomEventBanner.className = `p-3 rounded-xl border ${
+    isCal ? 'bg-gradient-to-r from-rose-950/90 via-xian-900 to-amber-950/60 border-rose-500/65 shadow-[0_0_20px_rgba(244,63,94,0.25)]'
+          : 'bg-gradient-to-r from-teal-950/90 via-indigo-950/80 to-amber-950/50 border-amber-400/65 shadow-[0_0_20px_rgba(251,191,36,0.2)]'
+  } space-y-2`;
+  DOM.randomEventBanner.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="text-base">${ev.icon}</span>
+        <span class="font-black text-xs sm:text-sm ${isCal ? 'text-rose-200' : 'text-amber-200'} truncate">${isCal ? '劫难降临' : '特殊机缘'} · ${ev.title}</span>
+      </div>
+      <span id="ev-countdown-sec" class="px-2 py-0.5 rounded-full bg-black/45 text-[10px] font-mono font-bold ${remSec <= 8 ? 'text-rose-300' : 'text-amber-300'} shrink-0">${remSec}s 后自动稳妥</span>
+    </div>
+    <p class="text-[11px] text-slate-200 leading-relaxed">${ev.desc}</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+      ${ev.choices.map((c, idx) => `
+        <button data-ev-choice="${idx}" class="p-2 rounded-lg text-left border transition active:scale-[0.98] ${
+          idx === 0
+            ? (isCal ? 'bg-rose-500/20 hover:bg-rose-500/35 border-rose-400/50 text-rose-100' : 'bg-amber-500/20 hover:bg-amber-500/35 border-amber-400/50 text-amber-100')
+            : 'bg-xian-850 hover:bg-xian-800 border-slate-600 text-slate-200'
+        }">
+          <div class="font-extrabold text-[11px]">${c.label}</div>
+          <div class="text-[10px] opacity-80 mt-0.5">${c.hint}</div>
+        </button>
+      `).join('')}
+    </div>
+  `;
+  DOM.randomEventBanner.querySelectorAll('[data-ev-choice]').forEach(btn => {
+    btn.onclick = () => resolveRandomEvent(Number(btn.dataset.evChoice), false);
+  });
+}
+
+function updateActiveBuffsBar() {
+  if (DOM.randomEventBanner && typeof activeRandomEvent !== 'undefined' && activeRandomEvent) {
+    const secEl = document.getElementById('ev-countdown-sec');
+    if (secEl) {
+      const rem = Math.max(0, Math.ceil((activeRandomEvent.expiresAt - Date.now()) / 1000));
+      secEl.textContent = `${rem}s 后自动稳妥`;
+    }
+  }
+  if (!DOM.activeBuffsBar) return;
+  const now = Date.now();
+  const valid = (state.activeBuffs || []).filter(b => b && b.expiresAt > now);
+  if (valid.length === 0) {
+    DOM.activeBuffsBar.classList.add('hidden');
+    return;
+  }
+  DOM.activeBuffsBar.classList.remove('hidden');
+  DOM.activeBuffsBar.innerHTML = valid.map(b => {
+    const sec = Math.max(1, Math.ceil((b.expiresAt - now) / 1000));
+    const tStr = sec >= 60 ? `${Math.floor(sec / 60)}分${sec % 60}秒` : `${sec}秒`;
+    return `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
+      b.isDebuff ? 'bg-rose-500/20 border-rose-400/50 text-rose-200' : 'bg-fuchsia-500/20 border-fuchsia-400/50 text-fuchsia-200'
+    }">${b.label} (${tStr})</span>`;
+  }).join('');
+}
 
 function flushHUD() {
   hudDirty = false;
@@ -1058,18 +1202,23 @@ function flushHUD() {
   DOM.btCardBtn.classList.toggle('hidden', !anyReady);
 
   if (readyAscend) {
-    DOM.btTopBtn.textContent = '⛩️ 渡劫飞升仙界';
+    const pctStr = `${(getBreakthroughChance() * 100).toFixed(1)}%`;
+    const tribName = getTribulationName(9);
+    DOM.btTopBtn.textContent = `🌩️ 渡劫飞升 (${pctStr})`;
     DOM.btTopBtn.className = 'px-3.5 sm:px-5 py-2 rounded-xl font-black text-xs sm:text-sm tracking-wide transition shrink-0 bg-gradient-to-r from-fuchsia-500 via-amber-400 to-fuchsia-500 text-slate-950 border border-amber-200 breakthrough-ready-pulse';
-    DOM.btCardText.textContent = '天劫圆满 · 立即白日飞升仙界！';
+    DOM.btCardText.textContent = `渡「${tribName}」飞升仙界 · 成功率 ${pctStr}`;
     DOM.dockBreakBtn.className = 'col-span-5 min-h-[48px] py-2 px-2 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1 breakthrough-ready-pulse';
   } else if (readyBreak) {
     const isNextMajor = state.subIdx === 3;
+    const isThunder = isNextMajor && (state.realmIdx + 1) >= 4;
     const pctStr = `${(getBreakthroughChance() * 100).toFixed(1)}%`;
-    DOM.btTopBtn.textContent = isNextMajor ? `🌟 突破大境 (${pctStr})` : `⚡ 突破 (${pctStr})`;
+    DOM.btTopBtn.textContent = isThunder ? `🌩️ 渡雷劫 (${pctStr})` : (isNextMajor ? `🌟 突破大境 (${pctStr})` : `⚡ 突破 (${pctStr})`);
     DOM.btTopBtn.className = 'px-3.5 sm:px-5 py-2 rounded-xl font-black text-xs sm:text-sm tracking-wide transition shrink-0 bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 text-slate-950 border border-amber-200 breakthrough-ready-pulse';
-    DOM.btCardText.textContent = isNextMajor
-      ? `冲击「${getRealmByIdx(state.realmIdx + 1).name}」· 成功率 ${pctStr}`
-      : `突破至「${getNextRealmLabel()}」· 成功率 ${pctStr}`;
+    DOM.btCardText.textContent = isThunder
+      ? `渡「${getTribulationName(state.realmIdx + 1)}」· 成功率 ${pctStr}`
+      : (isNextMajor
+        ? `冲击「${getRealmByIdx(state.realmIdx + 1).name}」· 成功率 ${pctStr}`
+        : `突破至「${getNextRealmLabel()}」· 成功率 ${pctStr}`);
     DOM.dockBreakBtn.className = 'col-span-5 min-h-[48px] py-2 px-2 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1 breakthrough-ready-pulse';
   } else {
     DOM.btTopBtn.textContent = isAtSupremePeak() ? '👑 万界之巅' : '⚡ 突破境界';
@@ -1143,7 +1292,8 @@ function flushHUD() {
 
   setText('chestCnt', DOM.chestCnt, fmt(state.chests));
   DOM.chestDot.classList.toggle('hidden', state.chests <= 0);
-  DOM.prestigeDot.classList.toggle('hidden', state.realmIdx < 4);
+  DOM.prestigeDot.classList.toggle('hidden', state.realmIdx < getReincarnateReqRealm(state.prestige));
+  updateActiveBuffsBar();
   setText('physCnt', DOM.physiqueCnt, `体质 ${state.physiques.length}/${PHYSIQUES.length}`);
   setText('stoneM', DOM.stoneMult, `${fmt(getStoneMultiplier())}x 灵石`);
   setText('qiM', DOM.qiMult, `${fmt(getQiMultiplier())}x 修为`);
@@ -1253,10 +1403,11 @@ function renderPillBuyModeBar() {
 
 function refreshAffordability() {
   if (activeTab === 'arts') {
+    const allRealmArts = REALMS.flatMap(r => r.arts || []);
     DOM.tabArea.querySelectorAll('[data-buy-art]').forEach(btn => {
-      const r = REALMS.find(x => x.art.id === btn.dataset.buyArt);
-      if (!r) return;
-      const calc = calcBulk(r.art.baseCost, r.art.scale, state.arts[r.art.id] || 0, r.art.maxLv, state.stones);
+      const a = allRealmArts.find(x => x.id === btn.dataset.buyArt);
+      if (!a) return;
+      const calc = calcBulk(a.baseCost, a.scale, state.arts[a.id] || 0, a.maxLv, state.stones);
       btn.disabled = !calc.canBuy;
       btn.textContent = fmtBulkBtn(calc, '参悟', '灵石');
     });
@@ -1404,15 +1555,19 @@ function renderArtsTab(container) {
     `;
   }
 
-  // 境界专属功法（只显示已解锁境界，满级旧功法可一键隐藏）
-  const unlockedRealms = REALMS.slice(0, state.realmIdx + 1).reverse();
-  const visibleRealms = state.hideMaxedArts
-    ? unlockedRealms.filter(r => (state.arts[r.art.id] || 0) < r.art.maxLv)
-    : unlockedRealms;
+  // 境界专属双功法（每大境拆为吐纳篇与炼体篇，满级旧功法可一键隐藏）
+  const unlockedRealms = REALMS.slice(0, Math.min(REALMS.length, state.realmIdx + 1)).reverse();
+  const flatArtEntries = [];
+  unlockedRealms.forEach(r => {
+    const rShort = r.name.length > 12 ? '创世大天尊境' : r.name;
+    (r.arts || []).forEach(a => {
+      const lv = state.arts[a.id] || 0;
+      if (state.hideMaxedArts && lv >= a.maxLv) return;
+      flatArtEntries.push({ r, rShort, a, lv });
+    });
+  });
 
-  const realmArtCards = visibleRealms.map(r => {
-    const a = r.art;
-    const lv = state.arts[a.id] || 0;
+  const realmArtCards = flatArtEntries.map(({ r, rShort, a, lv }) => {
     const calc = calcBulk(a.baseCost, a.scale, lv, a.maxLv, state.stones);
     const isCurrent = r.idx === state.realmIdx;
     return `
@@ -1420,9 +1575,9 @@ function renderArtsTab(container) {
         <div>
           <div class="flex items-center justify-between gap-2">
             <span class="font-extrabold text-sm text-white">📖 《${a.name}》</span>
-            <span class="px-2 py-0.5 rounded-md bg-xian-950 text-[11px] font-mono font-bold text-teal-300">Lv ${lv}/${a.maxLv}</span>
+            <span class="px-2 py-0.5 rounded-md bg-xian-950 text-[11px] font-mono font-bold text-teal-300 shrink-0">Lv ${lv}/${a.maxLv}</span>
           </div>
-          <div class="text-[11px] text-amber-300/90 mt-0.5">${r.name}专属功法</div>
+          <div class="text-[11px] text-amber-300/90 mt-0.5">${rShort}专属功法</div>
           <p class="text-xs text-slate-400 mt-1">每级基础 +${fmt(a.qiAdd)} 修为，+${fmt(a.stoneAdd)} 灵石。</p>
         </div>
         <button data-buy-art="${a.id}" ${calc.canBuy ? '' : 'disabled'} class="w-full py-2 px-3 rounded-xl font-extrabold text-xs transition active:scale-95 ${
@@ -1466,14 +1621,16 @@ function renderArtsTab(container) {
   container.querySelectorAll('[data-buy-mode]').forEach(btn => {
     btn.onclick = () => { buyMode = btn.dataset.buyMode; renderActiveTab(); };
   });
+  const allRealmArtsClick = REALMS.flatMap(r => r.arts || []);
   container.querySelectorAll('[data-buy-art]').forEach(btn => {
     btn.onclick = () => {
-      const r = REALMS.find(x => x.art.id === btn.dataset.buyArt);
-      const lv = state.arts[r.art.id] || 0;
-      const calc = calcBulk(r.art.baseCost, r.art.scale, lv, r.art.maxLv, state.stones);
+      const a = allRealmArtsClick.find(x => x.id === btn.dataset.buyArt);
+      if (!a) return;
+      const lv = state.arts[a.id] || 0;
+      const calc = calcBulk(a.baseCost, a.scale, lv, a.maxLv, state.stones);
       if (calc.canBuy && calc.count > 0) {
         state.stones -= calc.cost;
-        state.arts[r.art.id] = lv + calc.count;
+        state.arts[a.id] = lv + calc.count;
         hudDirty = true;
         flushHUD();
         renderActiveTab();
@@ -1694,6 +1851,9 @@ function renderPetsTab(container) {
 
   // 实时结缘概率一览条
   const rateChips = PET_TIERS.map(t => {
+    if (t.reqPrestige && state.prestige < t.reqPrestige) {
+      return `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono border border-slate-700 bg-xian-950 text-slate-400">🔒 ${t.name}: 需重生${t.reqPrestige}世</span>`;
+    }
     const r = getPetTierLiveRate(t.id) * 100;
     const txt = r >= 0.1 ? `${r.toFixed(2)}%` : `${r.toFixed(4)}%`;
     return `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono border ${t.badgeCls}">${t.name}: ${txt}</span>`;
@@ -1861,6 +2021,9 @@ function renderRelicsTab(container) {
 
   // 实时掉率一览条
   const rateChips = RELIC_TIERS.map(t => {
+    if (t.reqPrestige && state.prestige < t.reqPrestige) {
+      return `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono border border-slate-700 bg-xian-950 text-slate-400">🔒 ${t.name}: 需重生${t.reqPrestige}世</span>`;
+    }
     const r = getRelicTierLiveRate(t.id) * 100;
     const txt = r >= 0.1 ? `${r.toFixed(2)}%` : r >= 0.001 ? `${r.toFixed(4)}%` : `${r.toFixed(6)}%`;
     return `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono border ${t.badgeCls}">${t.name}: ${txt}</span>`;
@@ -1970,7 +2133,7 @@ function renderRelicsTab(container) {
       <!-- 三大先天至宝 -->
       <div class="space-y-2.5 pt-2 border-t border-amber-500/25">
         <div class="flex items-center justify-between">
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🌌 最高境界 · 三大先天至宝（全境全图极低概率掉落 · 唯一获取）</h4>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🌌 最高境界 · 三大先天至宝（需重生 ≥ 15 世方可掉落 · 唯一获取）</h4>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${supremeCards}</div>
       </div>
@@ -2247,6 +2410,7 @@ function renderPhysiquesTab(container) {
   }
 
   const mult = getPhysiqueCostMultiplier();
+  const karmaMult = getPhysiqueKarmaMultiplier();
   const baseCount = getUnlockedBasePhysiqueCount();
   const curRealmObj = getRealm();
   const shortRealmName = curRealmObj.name.length > 16 ? '创世大天尊境' : curRealmObj.name;
@@ -2339,10 +2503,10 @@ function renderPhysiquesTab(container) {
       <div class="p-3.5 rounded-2xl bg-gradient-to-r from-fuchsia-500/15 via-indigo-500/15 to-amber-500/15 border border-fuchsia-400/40 space-y-1">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="font-black text-sm text-fuchsia-200">🧬 血脉排斥法则（资源暴增 · 阶梯递增）</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-black/40 text-xs font-mono font-bold text-amber-300">当前排斥倍率：${fmt(mult)}x (已觉醒 ${state.physiques.length}/9)</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-black/40 text-xs font-mono font-bold text-amber-300">道果 ${karmaMult >= 100 ? fmt(karmaMult) : karmaMult.toFixed(1)}x / 仙玉 ${fmt(mult)}x (已觉醒 ${state.physiques.length}/9)</span>
         </div>
         <p class="text-xs text-slate-300 leading-relaxed">
-          每觉醒一种逆天体质，其余所有体质的道果与仙玉消耗将飙升 <strong>4 倍</strong>！必须先集齐<strong>前六大基础圣体</strong>，方可按顺序逐一解封终极三大圣体：<strong>永恒仙体 → 混沌神体 → 鸿蒙至尊体</strong>。
+          前六大体质道果递增 <strong>2.4 倍</strong>、仙玉递增 <strong>4 倍</strong>！终极三大圣体除需集齐前六圣体外，还需分别达到 <strong>轮回 10 世（永恒仙体）→ 20 世（混沌神体）→ 30 世（鸿蒙至尊体）</strong> 方可解封！
         </p>
       </div>
 
@@ -2396,7 +2560,9 @@ function renderPhysiquesTab(container) {
 }
 
 function renderReincarnateTab(container) {
-  const canReinc = state.realmIdx >= 4;
+  const reqReincIdx = getReincarnateReqRealm(state.prestige);
+  const reqReincName = getRealmByIdx(reqReincIdx).name;
+  const canReinc = state.realmIdx >= reqReincIdx;
   const gain = getKarmaOnReincarnate();
   const ascendReady = canAscendNow();
 
@@ -2442,7 +2608,7 @@ function renderReincarnateTab(container) {
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="text-base sm:text-lg font-black text-fuchsia-200">🔄 重生轮回（开启第 ${state.prestige + 1} 世）</h3>
-            <p class="text-xs text-slate-300 mt-0.5">需达到「化神期」以上。当前已享永久 <strong class="text-teal-300">+${state.prestige * 20}% 修为</strong> 与 <strong class="text-amber-300">+${state.prestige * 25}% 灵石</strong>。</p>
+            <p class="text-xs text-slate-300 mt-0.5">本世需达到「<strong class="text-amber-300">${reqReincName}</strong>」方可轮回（门槛随世数递增）。当前已享永久 <strong class="text-teal-300">+${state.prestige * 20}% 修为</strong> 与 <strong class="text-amber-300">+${state.prestige * 25}% 灵石</strong>。</p>
           </div>
           <button id="btn-tab-reincarnate" ${canReinc ? '' : 'disabled'} class="px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-white disabled:bg-xian-950 disabled:from-xian-950 disabled:to-xian-950 disabled:text-slate-500 transition active:scale-95">
             🔄 轮回转世 (+${fmt(gain)} 道果)

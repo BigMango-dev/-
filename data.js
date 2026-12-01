@@ -9,37 +9,37 @@ const SUB_REALMS = ['初期', '中期', '后期', '大圆满'];
 // 深度慢节奏修真曲线：每破一大境界难度巨幅攀升，必须投入灵石炼制法宝、参悟新功法与丹药方能破关！
 const REALMS = [
   // 人界 / 下界
-  { idx: 0,  tier: '人界', name: '炼气期',   lifespan: '100载',   baseQi: 850,    baseRate: 1.00,  stoneBonus: 1,       desc: '引气入体，开启气海，寿元接近凡人，尚未脱离凡俗。', art: { id: 'a_0',  name: '基础聚灵诀',   baseCost: 80,     scale: 1.58, maxLv: 15, qiAdd: 4,      stoneAdd: 3 } },
-  { idx: 1,  tier: '人界', name: '筑基期',   lifespan: '300载',   baseQi: 18000,  baseRate: 0.95,  stoneBonus: 2.5,     desc: '凝气成液，铸就道台，可辟谷、御剑飞行、催生神识。', art: { id: 'a_1',  name: '青元筑基诀',   baseCost: 750,    scale: 1.56, maxLv: 15, qiAdd: 16,     stoneAdd: 11 } },
-  { idx: 2,  tier: '人界', name: '金丹期',   lifespan: '550载',   baseQi: 2.6e5,  baseRate: 0.85,  stoneBonus: 6.0,     desc: '气液化固凝成金丹，法力大增，拥有本命法宝与威压。', art: { id: 'a_2',  name: '九转金丹录',   baseCost: 6500,   scale: 1.55, maxLv: 15, qiAdd: 65,     stoneAdd: 42 } },
-  { idx: 3,  tier: '人界', name: '元婴期',   lifespan: '1000载',  baseQi: 3.2e6,  baseRate: 0.75,  stoneBonus: 15,      desc: '破丹成婴，元神与肉身联系更深，可重塑躯体、神识外放。', art: { id: 'a_3',  name: '紫府元婴经',   baseCost: 52000,  scale: 1.54, maxLv: 16, qiAdd: 260,    stoneAdd: 165 } },
-  { idx: 4,  tier: '人界', name: '化神期',   lifespan: '2500载',  baseQi: 3.6e7,  baseRate: 0.62,  stoneBonus: 38,      desc: '元神蜕变，感悟天地法则初成，寿元大幅跃升。（开启重生轮回）', art: { id: 'a_4',  name: '太虚化神典',   baseCost: 4.2e5,  scale: 1.54, maxLv: 16, qiAdd: 1000,   stoneAdd: 650 } },
-  { idx: 5,  tier: '人界', name: '炼虚期',   lifespan: '5000载',  baseQi: 4.2e8,  baseRate: 0.50,  stoneBonus: 95,      desc: '体悟虚空与天地法则，精气神向更高层次融合，破境凶险倍增。', art: { id: 'a_5',  name: '虚空炼道诀',   baseCost: 3.5e6,  scale: 1.54, maxLv: 16, qiAdd: 4000,   stoneAdd: 2500 } },
-  { idx: 6,  tier: '人界', name: '合体期',   lifespan: '1万载',   baseQi: 5.2e9,  baseRate: 0.40,  stoneBonus: 240,     desc: '神识、元神与天地之力合一，心魔劫频现，逼近飞升门槛。', art: { id: 'a_6',  name: '天人合体真经', baseCost: 2.8e7,  scale: 1.54, maxLv: 18, qiAdd: 16000,  stoneAdd: 9800 } },
-  { idx: 7,  tier: '人界', name: '大乘期',   lifespan: '3万载',   baseQi: 6.8e10, baseRate: 0.30,  stoneBonus: 620,     desc: '修为圆满、万法归一，站在飞升边缘，每破一小境皆如逆天改命。', art: { id: 'a_7',  name: '大乘万法归宗', baseCost: 2.4e8,  scale: 1.54, maxLv: 18, qiAdd: 65000,  stoneAdd: 40000 } },
-  { idx: 8,  tier: '人界', name: '渡劫期',   lifespan: '10万载',  baseQi: 9.5e11, baseRate: 0.22,  stoneBonus: 1600,    desc: '引动九重天劫洗礼，渡劫大圆满即可白日飞升仙界！', art: { id: 'a_8',  name: '九霄渡劫雷经', baseCost: 2.0e9,  scale: 1.54, maxLv: 20, qiAdd: 260000, stoneAdd: 160000 } },
+  { idx: 0,  tier: '人界', name: '炼气期',   lifespan: '100载',   baseQi: 850,    baseRate: 1.00,  stoneBonus: 1,       desc: '引气入体，开启气海，寿元接近凡人，尚未脱离凡俗。', arts: [{ id: 'a_0_1', name: '基础聚灵诀 · 吐纳篇', baseCost: 60, scale: 1.58, maxLv: 15, qiAdd: 2, stoneAdd: 1 }, { id: 'a_0_2', name: '基础聚灵诀 · 炼体篇', baseCost: 67, scale: 1.58, maxLv: 15, qiAdd: 2, stoneAdd: 2 }] },
+  { idx: 1,  tier: '人界', name: '筑基期',   lifespan: '300载',   baseQi: 18000,  baseRate: 0.95,  stoneBonus: 2.5,     desc: '凝气成液，铸就道台，可辟谷、御剑飞行、催生神识。', arts: [{ id: 'a_1_1', name: '青元筑基诀 · 吐纳篇', baseCost: 647, scale: 1.56, maxLv: 15, qiAdd: 10, stoneAdd: 4 }, { id: 'a_1_2', name: '青元筑基诀 · 炼体篇', baseCost: 725, scale: 1.56, maxLv: 15, qiAdd: 6, stoneAdd: 7 }] },
+  { idx: 2,  tier: '人界', name: '金丹期',   lifespan: '550载',   baseQi: 2.6e5,  baseRate: 0.85,  stoneBonus: 6.0,     desc: '气液化固凝成金丹，法力大增，拥有本命法宝与威压。', arts: [{ id: 'a_2_1', name: '九转金丹录 · 吐纳篇', baseCost: 6447, scale: 1.55, maxLv: 15, qiAdd: 39, stoneAdd: 17 }, { id: 'a_2_2', name: '九转金丹录 · 炼体篇', baseCost: 7221, scale: 1.55, maxLv: 15, qiAdd: 26, stoneAdd: 25 }] },
+  { idx: 3,  tier: '人界', name: '元婴期',   lifespan: '1000载',  baseQi: 3.2e6,  baseRate: 0.75,  stoneBonus: 15,      desc: '破丹成婴，元神与肉身联系更深，可重塑躯体、神识外放。', arts: [{ id: 'a_3_1', name: '紫府元婴经 · 吐纳篇', baseCost: 62400, scale: 1.54, maxLv: 16, qiAdd: 156, stoneAdd: 66 }, { id: 'a_3_2', name: '紫府元婴经 · 炼体篇', baseCost: 69888, scale: 1.54, maxLv: 16, qiAdd: 104, stoneAdd: 99 }] },
+  { idx: 4,  tier: '人界', name: '化神期',   lifespan: '2500载',  baseQi: 3.6e7,  baseRate: 0.62,  stoneBonus: 38,      desc: '元神蜕变，感悟天地法则初成，寿元大幅跃升。（开启重生轮回）', arts: [{ id: 'a_4_1', name: '太虚化神典 · 吐纳篇', baseCost: 630000, scale: 1.54, maxLv: 16, qiAdd: 600, stoneAdd: 260 }, { id: 'a_4_2', name: '太虚化神典 · 炼体篇', baseCost: 705600, scale: 1.54, maxLv: 16, qiAdd: 400, stoneAdd: 390 }] },
+  { idx: 5,  tier: '人界', name: '炼虚期',   lifespan: '5000载',  baseQi: 4.2e8,  baseRate: 0.50,  stoneBonus: 95,      desc: '体悟虚空与天地法则，精气神向更高层次融合，破境凶险倍增。', arts: [{ id: 'a_5_1', name: '虚空炼道诀 · 吐纳篇', baseCost: 6.56e06, scale: 1.54, maxLv: 16, qiAdd: 2400, stoneAdd: 1000 }, { id: 'a_5_2', name: '虚空炼道诀 · 炼体篇', baseCost: 7.35e06, scale: 1.54, maxLv: 16, qiAdd: 1600, stoneAdd: 1500 }] },
+  { idx: 6,  tier: '人界', name: '合体期',   lifespan: '1万载',   baseQi: 5.2e9,  baseRate: 0.40,  stoneBonus: 240,     desc: '神识、元神与天地之力合一，心魔劫频现，逼近飞升门槛。', arts: [{ id: 'a_6_1', name: '天人合体真经 · 吐纳篇', baseCost: 6.16e07, scale: 1.54, maxLv: 18, qiAdd: 9600, stoneAdd: 3920 }, { id: 'a_6_2', name: '天人合体真经 · 炼体篇', baseCost: 6.9e07, scale: 1.54, maxLv: 18, qiAdd: 6400, stoneAdd: 5880 }] },
+  { idx: 7,  tier: '人界', name: '大乘期',   lifespan: '3万载',   baseQi: 6.8e10, baseRate: 0.30,  stoneBonus: 620,     desc: '修为圆满、万法归一，站在飞升边缘，每破一小境皆如逆天改命。', arts: [{ id: 'a_7_1', name: '大乘万法归宗 · 吐纳篇', baseCost: 6.86e08, scale: 1.54, maxLv: 18, qiAdd: 39000, stoneAdd: 16000 }, { id: 'a_7_2', name: '大乘万法归宗 · 炼体篇', baseCost: 7.69e08, scale: 1.54, maxLv: 18, qiAdd: 26000, stoneAdd: 24000 }] },
+  { idx: 8,  tier: '人界', name: '渡劫期',   lifespan: '10万载',  baseQi: 9.5e11, baseRate: 0.22,  stoneBonus: 1600,    desc: '引动九重天劫洗礼，渡劫大圆满即可白日飞升仙界！', arts: [{ id: 'a_8_1', name: '九霄渡劫雷经 · 吐纳篇', baseCost: 7.44e09, scale: 1.54, maxLv: 20, qiAdd: 156000, stoneAdd: 64000 }, { id: 'a_8_2', name: '九霄渡劫雷经 · 炼体篇', baseCost: 8.33e09, scale: 1.54, maxLv: 20, qiAdd: 104000, stoneAdd: 96000 }] },
   // 仙界（断崖式难度跃升：人仙直接飙升近 80 倍，小境跨度高达 20 倍！）
-  { idx: 9,  tier: '仙界', name: '人仙',     lifespan: '50万载',  baseQi: 7.5e13, baseRate: 0.16,  stoneBonus: 4500,    desc: '褪去凡胎，初凝仙元。仙界法则压制极强，每一步皆是天堑！', art: { id: 'a_9',  name: '长生人仙诀',   baseCost: 2.2e10, scale: 1.56, maxLv: 20, qiAdd: 1.1e6,  stoneAdd: 680000 } },
-  { idx: 10, tier: '仙界', name: '地仙',     lifespan: '200万载', baseQi: 1.2e15, baseRate: 0.13,  stoneBonus: 13000,   desc: '与山川地脉相合，仙元浑厚绵长，非积年苦修与轮回底蕴难成。', art: { id: 'a_10', name: '厚土载物仙经', baseCost: 2.2e11, scale: 1.56, maxLv: 20, qiAdd: 4.8e6,  stoneAdd: 3.0e6 } },
-  { idx: 11, tier: '仙界', name: '天仙',     lifespan: '1000万载',baseQi: 2.0e16, baseRate: 0.10,  stoneBonus: 38000,   desc: '御风凌霄，执掌一方天穹灵韵，破境需抵御九霄仙雷。', art: { id: 'a_11', name: '九天清微仙典', baseCost: 2.2e12, scale: 1.56, maxLv: 20, qiAdd: 2.1e7,  stoneAdd: 1.3e7 } },
-  { idx: 12, tier: '仙界', name: '真仙',     lifespan: '1纪元',   baseQi: 3.6e17, baseRate: 0.08,  stoneBonus: 110000,  desc: '真灵不昧，跳出五行束缚，无逆天圣体护道极难寸进。', art: { id: 'a_12', name: '太上真仙录',   baseCost: 2.4e13, scale: 1.56, maxLv: 20, qiAdd: 9.5e7,  stoneAdd: 6.0e7 } },
-  { idx: 13, tier: '仙界', name: '玄仙',     lifespan: '10纪元',  baseQi: 6.8e18, baseRate: 0.065, stoneBonus: 340000,  desc: '参悟玄妙大道，神通自生异象，一境之隔宛若天壤。', art: { id: 'a_13', name: '玄元洞天经',   baseCost: 2.6e14, scale: 1.56, maxLv: 20, qiAdd: 4.4e8,  stoneAdd: 2.8e8 } },
-  { idx: 14, tier: '仙界', name: '金仙',     lifespan: '百纪元',  baseQi: 1.4e20, baseRate: 0.05,  stoneBonus: 1.0e6,   desc: '凝练不朽金性，万劫不磨，仙界中坚巨头。', art: { id: 'a_14', name: '不朽金仙宝典', baseCost: 3.0e15, scale: 1.56, maxLv: 20, qiAdd: 2.1e9,  stoneAdd: 1.3e9 } },
-  { idx: 15, tier: '仙界', name: '太乙金仙', lifespan: '千纪元',  baseQi: 3.0e21, baseRate: 0.04,  stoneBonus: 3.2e6,   desc: '执掌一丝时光长河，因果难缠，破境成功率百不存四。', art: { id: 'a_15', name: '太乙衍道真诀', baseCost: 3.6e16, scale: 1.56, maxLv: 20, qiAdd: 1.0e10, stoneAdd: 6.4e9 } },
-  { idx: 16, tier: '仙界', name: '大罗金仙', lifespan: '永恒初成',baseQi: 7.0e22, baseRate: 0.03,  stoneBonus: 1.0e7,   desc: '超脱时间线，过去未来唯一真身，仙界绝巅！', art: { id: 'a_16', name: '大罗无极仙经', baseCost: 4.5e17, scale: 1.56, maxLv: 20, qiAdd: 5.0e10, stoneAdd: 3.2e10 } },
+  { idx: 9,  tier: '仙界', name: '人仙',     lifespan: '50万载',  baseQi: 7.5e13, baseRate: 0.16,  stoneBonus: 4500,    desc: '褪去凡胎，初凝仙元。仙界法则压制极强，每一步皆是天堑！', arts: [{ id: 'a_9_1', name: '长生人仙诀 · 吐纳篇', baseCost: 9.9e10, scale: 1.56, maxLv: 20, qiAdd: 660000, stoneAdd: 272000 }, { id: 'a_9_2', name: '长生人仙诀 · 炼体篇', baseCost: 1.11e11, scale: 1.56, maxLv: 20, qiAdd: 440000, stoneAdd: 408000 }] },
+  { idx: 10, tier: '仙界', name: '地仙',     lifespan: '200万载', baseQi: 1.2e15, baseRate: 0.13,  stoneBonus: 13000,   desc: '与山川地脉相合，仙元浑厚绵长，非积年苦修与轮回底蕴难成。', arts: [{ id: 'a_10_1', name: '厚土载物仙经 · 吐纳篇', baseCost: 1.21e12, scale: 1.56, maxLv: 20, qiAdd: 2.88e06, stoneAdd: 1.2e06 }, { id: 'a_10_2', name: '厚土载物仙经 · 炼体篇', baseCost: 1.35e12, scale: 1.56, maxLv: 20, qiAdd: 1.92e06, stoneAdd: 1.8e06 }] },
+  { idx: 11, tier: '仙界', name: '天仙',     lifespan: '1000万载',baseQi: 2.0e16, baseRate: 0.10,  stoneBonus: 38000,   desc: '御风凌霄，执掌一方天穹灵韵，破境需抵御九霄仙雷。', arts: [{ id: 'a_11_1', name: '九天清微仙典 · 吐纳篇', baseCost: 1.47e13, scale: 1.56, maxLv: 20, qiAdd: 1.26e07, stoneAdd: 5.2e06 }, { id: 'a_11_2', name: '九天清微仙典 · 炼体篇', baseCost: 1.65e13, scale: 1.56, maxLv: 20, qiAdd: 8.4e06, stoneAdd: 7.8e06 }] },
+  { idx: 12, tier: '仙界', name: '真仙',     lifespan: '1纪元',   baseQi: 3.6e17, baseRate: 0.08,  stoneBonus: 110000,  desc: '真灵不昧，跳出五行束缚，无逆天圣体护道极难寸进。', arts: [{ id: 'a_12_1', name: '太上真仙录 · 吐纳篇', baseCost: 1.96e14, scale: 1.56, maxLv: 20, qiAdd: 5.7e07, stoneAdd: 2.4e07 }, { id: 'a_12_2', name: '太上真仙录 · 炼体篇', baseCost: 2.2e14, scale: 1.56, maxLv: 20, qiAdd: 3.8e07, stoneAdd: 3.6e07 }] },
+  { idx: 13, tier: '仙界', name: '玄仙',     lifespan: '10纪元',  baseQi: 6.8e18, baseRate: 0.065, stoneBonus: 340000,  desc: '参悟玄妙大道，神通自生异象，一境之隔宛若天壤。', arts: [{ id: 'a_13_1', name: '玄元洞天经 · 吐纳篇', baseCost: 2.59e15, scale: 1.56, maxLv: 20, qiAdd: 2.64e08, stoneAdd: 1.12e08 }, { id: 'a_13_2', name: '玄元洞天经 · 炼体篇', baseCost: 2.9e15, scale: 1.56, maxLv: 20, qiAdd: 1.76e08, stoneAdd: 1.68e08 }] },
+  { idx: 14, tier: '仙界', name: '金仙',     lifespan: '百纪元',  baseQi: 1.4e20, baseRate: 0.05,  stoneBonus: 1.0e6,   desc: '凝练不朽金性，万劫不磨，仙界中坚巨头。', arts: [{ id: 'a_14_1', name: '不朽金仙宝典 · 吐纳篇', baseCost: 3.65e16, scale: 1.56, maxLv: 20, qiAdd: 1.26e09, stoneAdd: 5.2e08 }, { id: 'a_14_2', name: '不朽金仙宝典 · 炼体篇', baseCost: 4.09e16, scale: 1.56, maxLv: 20, qiAdd: 8.4e08, stoneAdd: 7.8e08 }] },
+  { idx: 15, tier: '仙界', name: '太乙金仙', lifespan: '千纪元',  baseQi: 3.0e21, baseRate: 0.04,  stoneBonus: 3.2e6,   desc: '执掌一丝时光长河，因果难缠，破境成功率百不存四。', arts: [{ id: 'a_15_1', name: '太乙衍道真诀 · 吐纳篇', baseCost: 5.34e17, scale: 1.56, maxLv: 20, qiAdd: 6e09, stoneAdd: 2.56e09 }, { id: 'a_15_2', name: '太乙衍道真诀 · 炼体篇', baseCost: 5.98e17, scale: 1.56, maxLv: 20, qiAdd: 4e09, stoneAdd: 3.84e09 }] },
+  { idx: 16, tier: '仙界', name: '大罗金仙', lifespan: '永恒初成',baseQi: 7.0e22, baseRate: 0.03,  stoneBonus: 1.0e7,   desc: '超脱时间线，过去未来唯一真身，仙界绝巅！', arts: [{ id: 'a_16_1', name: '大罗无极仙经 · 吐纳篇', baseCost: 8.15e18, scale: 1.56, maxLv: 20, qiAdd: 3e10, stoneAdd: 1.28e10 }, { id: 'a_16_2', name: '大罗无极仙经 · 炼体篇', baseCost: 9.12e18, scale: 1.56, maxLv: 20, qiAdd: 2e10, stoneAdd: 1.92e10 }] },
   // 至高（鸿蒙天堑：小境跨度 30 倍，基础成功率不足 2.5%）
-  { idx: 17, tier: '至高', name: '准圣',     lifespan: '与界同寿',baseQi: 2.0e24, baseRate: 0.022, stoneBonus: 3.5e7,   desc: '斩去三尸执念，半步踏入圣人果位，万古难出一位。', art: { id: 'a_17', name: '斩三尸证道诀', baseCost: 6.0e18, scale: 1.58, maxLv: 20, qiAdd: 2.6e11, stoneAdd: 1.6e11 } },
-  { idx: 18, tier: '至高', name: '圣人',     lifespan: '万劫不灭',baseQi: 6.5e25, baseRate: 0.016, stoneBonus: 1.2e8,   desc: '元神寄托天道，言出法随，镇压诸天万界。', art: { id: 'a_18', name: '混元圣道真经', baseCost: 8.5e19, scale: 1.58, maxLv: 20, qiAdd: 1.4e12, stoneAdd: 8.8e11 } },
-  { idx: 19, tier: '至高', name: '道祖',     lifespan: '超脱纪元',baseQi: 2.4e27, baseRate: 0.012, stoneBonus: 4.2e8,   desc: '以身合道，传法万界，为诸圣之师。', art: { id: 'a_19', name: '造化玉碟总纲', baseCost: 1.2e21, scale: 1.58, maxLv: 20, qiAdd: 7.5e12, stoneAdd: 4.8e12 } },
-  { idx: 20, tier: '至高', name: '界尊',     lifespan: '无量永恒',baseQi: 9.5e28, baseRate: 0.008, stoneBonus: 1.6e9,   desc: '执掌诸天万界生灭，俯瞰混沌海的无上至尊。', art: { id: 'a_20', name: '诸天界尊创世录', baseCost: 1.8e22, scale: 1.58, maxLv: 25, qiAdd: 4.2e13, stoneAdd: 2.6e13 } },
+  { idx: 17, tier: '至高', name: '准圣',     lifespan: '与界同寿',baseQi: 2.0e24, baseRate: 0.022, stoneBonus: 3.5e7,   desc: '斩去三尸执念，半步踏入圣人果位，万古难出一位。', arts: [{ id: 'a_17_1', name: '斩三尸证道诀 · 吐纳篇', baseCost: 1.32e20, scale: 1.58, maxLv: 20, qiAdd: 1.56e11, stoneAdd: 6.4e10 }, { id: 'a_17_2', name: '斩三尸证道诀 · 炼体篇', baseCost: 1.48e20, scale: 1.58, maxLv: 20, qiAdd: 1.04e11, stoneAdd: 9.6e10 }] },
+  { idx: 18, tier: '至高', name: '圣人',     lifespan: '万劫不灭',baseQi: 6.5e25, baseRate: 0.016, stoneBonus: 1.2e8,   desc: '元神寄托天道，言出法随，镇压诸天万界。', arts: [{ id: 'a_18_1', name: '混元圣道真经 · 吐纳篇', baseCost: 2.39e21, scale: 1.58, maxLv: 20, qiAdd: 8.4e11, stoneAdd: 3.52e11 }, { id: 'a_18_2', name: '混元圣道真经 · 炼体篇', baseCost: 2.68e21, scale: 1.58, maxLv: 20, qiAdd: 5.6e11, stoneAdd: 5.28e11 }] },
+  { idx: 19, tier: '至高', name: '道祖',     lifespan: '超脱纪元',baseQi: 2.4e27, baseRate: 0.012, stoneBonus: 4.2e8,   desc: '以身合道，传法万界，为诸圣之师。', arts: [{ id: 'a_19_1', name: '造化玉碟总纲 · 吐纳篇', baseCost: 4.33e22, scale: 1.58, maxLv: 20, qiAdd: 4.5e12, stoneAdd: 1.92e12 }, { id: 'a_19_2', name: '造化玉碟总纲 · 炼体篇', baseCost: 4.84e22, scale: 1.58, maxLv: 20, qiAdd: 3e12, stoneAdd: 2.88e12 }] },
+  { idx: 20, tier: '至高', name: '界尊',     lifespan: '无量永恒',baseQi: 9.5e28, baseRate: 0.008, stoneBonus: 1.6e9,   desc: '执掌诸天万界生灭，俯瞰混沌海的无上至尊。', arts: [{ id: 'a_20_1', name: '诸天界尊创世录 · 吐纳篇', baseCost: 8.3e23, scale: 1.58, maxLv: 25, qiAdd: 2.52e13, stoneAdd: 1.04e13 }, { id: 'a_20_2', name: '诸天界尊创世录 · 炼体篇', baseCost: 9.3e23, scale: 1.58, maxLv: 25, qiAdd: 1.68e13, stoneAdd: 1.56e13 }] },
   // 超脱（界尊之上：宙尊 -> 祭道境 -> 无极境 -> 彼岸境 -> 万古唯一）
-  { idx: 21, tier: '超脱', name: '宙尊',     lifespan: '时空不朽',baseQi: 4.5e30, baseRate: 0.006, stoneBonus: 6.5e9,   desc: '界尊之上，不再局限于诸天万界，而是执掌整片时空宇宙海。', art: { id: 'a_21', name: '宙海时空真经',   baseCost: 3.0e23, scale: 1.58, maxLv: 25, qiAdd: 2.5e14, stoneAdd: 1.5e14 } },
-  { idx: 22, tier: '超脱', name: '祭道境',   lifespan: '焚道永存',baseQi: 2.4e32, baseRate: 0.005, stoneBonus: 2.8e10,  desc: '祭掉自身一切大道与过往，破而后立，凌驾于所有已知法则之上。', art: { id: 'a_22', name: '焚天祭道秘典',   baseCost: 5.5e24, scale: 1.58, maxLv: 25, qiAdd: 1.6e15, stoneAdd: 9.5e14 } },
-  { idx: 23, tier: '超脱', name: '无极境',   lifespan: '无始无终',baseQi: 1.4e34, baseRate: 0.004, stoneBonus: 1.2e11,  desc: '返璞归真，无形无象，一念衍化太极与万千混沌大道。', art: { id: 'a_23', name: '混元无极宝录',   baseCost: 1.1e26, scale: 1.58, maxLv: 25, qiAdd: 1.1e16, stoneAdd: 6.5e15 } },
-  { idx: 24, tier: '超脱', name: '彼岸境',   lifespan: '超脱苦海',baseQi: 9.0e35, baseRate: 0.003, stoneBonus: 5.5e11,  desc: '渡过无尽时光苦海，登临传说中万劫不侵的永恒彼岸。', art: { id: 'a_24', name: '永恒彼岸渡世经', baseCost: 2.4e27, scale: 1.58, maxLv: 25, qiAdd: 7.5e16, stoneAdd: 4.5e16 } },
-  { idx: 25, tier: '超脱', name: '万古唯一', lifespan: '唯一真我',baseQi: 6.5e37, baseRate: 0.002, stoneBonus: 2.6e12,  desc: '过去现在未来诸天万界唯一真我，彻底超脱维度、命运与生灭。', art: { id: 'a_25', name: '万古唯一真我诀', baseCost: 5.5e28, scale: 1.60, maxLv: 28, qiAdd: 5.5e17, stoneAdd: 3.3e17 } },
+  { idx: 21, tier: '超脱', name: '宙尊',     lifespan: '时空不朽',baseQi: 4.5e30, baseRate: 0.006, stoneBonus: 6.5e9,   desc: '界尊之上，不再局限于诸天万界，而是执掌整片时空宇宙海。', arts: [{ id: 'a_21_1', name: '宙海时空真经 · 吐纳篇', baseCost: 1.65e25, scale: 1.58, maxLv: 25, qiAdd: 1.5e14, stoneAdd: 6e13 }, { id: 'a_21_2', name: '宙海时空真经 · 炼体篇', baseCost: 1.85e25, scale: 1.58, maxLv: 25, qiAdd: 1e14, stoneAdd: 9e13 }] },
+  { idx: 22, tier: '超脱', name: '祭道境',   lifespan: '焚道永存',baseQi: 2.4e32, baseRate: 0.005, stoneBonus: 2.8e10,  desc: '祭掉自身一切大道与过往，破而后立，凌驾于所有已知法则之上。', arts: [{ id: 'a_22_1', name: '焚天祭道秘典 · 吐纳篇', baseCost: 3.93e26, scale: 1.58, maxLv: 25, qiAdd: 9.6e14, stoneAdd: 3.8e14 }, { id: 'a_22_2', name: '焚天祭道秘典 · 炼体篇', baseCost: 4.4e26, scale: 1.58, maxLv: 25, qiAdd: 6.4e14, stoneAdd: 5.7e14 }] },
+  { idx: 23, tier: '超脱', name: '无极境',   lifespan: '无始无终',baseQi: 1.4e34, baseRate: 0.004, stoneBonus: 1.2e11,  desc: '返璞归真，无形无象，一念衍化太极与万千混沌大道。', arts: [{ id: 'a_23_1', name: '混元无极宝录 · 吐纳篇', baseCost: 1.02e28, scale: 1.58, maxLv: 25, qiAdd: 6.6e15, stoneAdd: 2.6e15 }, { id: 'a_23_2', name: '混元无极宝录 · 炼体篇', baseCost: 1.15e28, scale: 1.58, maxLv: 25, qiAdd: 4.4e15, stoneAdd: 3.9e15 }] },
+  { idx: 24, tier: '超脱', name: '彼岸境',   lifespan: '超脱苦海',baseQi: 9.0e35, baseRate: 0.003, stoneBonus: 5.5e11,  desc: '渡过无尽时光苦海，登临传说中万劫不侵的永恒彼岸。', arts: [{ id: 'a_24_1', name: '永恒彼岸渡世经 · 吐纳篇', baseCost: 2.9e29, scale: 1.58, maxLv: 25, qiAdd: 4.5e16, stoneAdd: 1.8e16 }, { id: 'a_24_2', name: '永恒彼岸渡世经 · 炼体篇', baseCost: 3.25e29, scale: 1.58, maxLv: 25, qiAdd: 3e16, stoneAdd: 2.7e16 }] },
+  { idx: 25, tier: '超脱', name: '万古唯一', lifespan: '唯一真我',baseQi: 6.5e37, baseRate: 0.002, stoneBonus: 2.6e12,  desc: '过去现在未来诸天万界唯一真我，彻底超脱维度、命运与生灭。', arts: [{ id: 'a_25_1', name: '万古唯一真我诀 · 吐纳篇', baseCost: 8.64e30, scale: 1.60, maxLv: 28, qiAdd: 3.3e17, stoneAdd: 1.32e17 }, { id: 'a_25_2', name: '万古唯一真我诀 · 炼体篇', baseCost: 9.68e30, scale: 1.60, maxLv: 28, qiAdd: 2.2e17, stoneAdd: 1.98e17 }] },
   // 终极（60字满配浮夸终极境界）
-  { idx: 26, tier: '终极', name: '太初鸿蒙混元无极太上造化九霄之上因果之外横推古今未来弹指寂灭亿万宇宙超越一切维度逻辑轮回唯我独尊万劫不磨创世大天尊境', lifespan: '凌驾一切概念', baseQi: 5.5e39, baseRate: 0.001, stoneBonus: 1.5e13, desc: '融太初鸿蒙、道祖圣号与创世伟力于一身的终极绝巅，言出即创世，念动即归墟！', art: { id: 'a_26', name: '创世大天尊无上总纲', baseCost: 1.5e30, scale: 1.62, maxLv: 35, qiAdd: 4.5e18, stoneAdd: 2.8e18 } }
+  { idx: 26, tier: '终极', name: '太初鸿蒙混元无极太上造化九霄之上因果之外横推古今未来弹指寂灭亿万宇宙超越一切维度逻辑轮回唯我独尊万劫不磨创世大天尊境', lifespan: '凌驾一切概念', baseQi: 5.5e39, baseRate: 0.001, stoneBonus: 1.5e13, desc: '融太初鸿蒙、道祖圣号与创世伟力于一身的终极绝巅，言出即创世，念动即归墟！', arts: [{ id: 'a_26_1', name: '创世大天尊无上总纲 · 吐纳篇', baseCost: 3.06e32, scale: 1.62, maxLv: 35, qiAdd: 2.7e18, stoneAdd: 1.12e18 }, { id: 'a_26_2', name: '创世大天尊无上总纲 · 炼体篇', baseCost: 3.43e32, scale: 1.62, maxLv: 35, qiAdd: 1.8e18, stoneAdd: 1.68e18 }] }
 ];
 
 // 9 大逆天体质（首次重生后开放，每觉醒一种，其余体质消耗 x4 血脉排斥递增！）
@@ -48,16 +48,16 @@ const PHYSIQUES = [
   {
     id: 'ph_heart', name: '七窍玲珑心', icon: '💠', tierTag: '绝世灵体',
     baseKarma: 4, baseJade: 80,
-    stoneBonus: 1.20, jadeBonus: 1.50, karmaBonus: 0.45, qiBonus: 0.55,
+    stoneBonus: 1.20, jadeBonus: 1.50, karmaBonus: 0.30, qiBonus: 0.55,
     realmGrowth: 1.12, luckBase: 0.25, luckPerRealm: 0.06,
     btBase: 0.005,
-    desc: '天生七窍通明，洞察天机。所有加成随大境界提升自动共鸣变强（每大境 ×1.12），大幅增强仙玉与寻宝气运，并小幅提升破境成功率 +0.5%！',
+    desc: '天生七窍通明，洞察天机。所有加成随大境界提升自动共鸣变强（每大境 ×1.12），大幅增强仙玉与寻宝气运，并提升破境成功率 +0.5%！',
     art: { id: 'pa_heart', name: '玲珑天心诀', baseCost: 15, scale: 1.55, maxLv: 20, currency: 'jade', stonePerLv: 0.18, qiPerLv: 0.14, desc: '每级 +18% 灵石产出、+14% 修为感悟（随大境界增幅，消耗仙玉）。' }
   },
   {
     id: 'ph_blood', name: '血域魔体', icon: '🩸', tierTag: '太古魔体',
     baseKarma: 6, baseJade: 120,
-    stoneBonus: 2.20, jadeBonus: 0.80, karmaBonus: 0.50, qiBonus: 0.75,
+    stoneBonus: 2.20, jadeBonus: 0.80, karmaBonus: 0.35, qiBonus: 0.75,
     realmGrowth: 1.13, critPerRealm: 0.004, critCap: 0.12,
     btBase: 0.005,
     desc: '以战养道，掠夺八荒灵脉。加成随大境界自动变强（每大境 ×1.13），顿悟暴击率跃升至 22% 并随境界精进，破境成功率 +0.5%！',
@@ -66,7 +66,7 @@ const PHYSIQUES = [
   {
     id: 'ph_bone', name: '至尊骨', icon: '🦴', tierTag: '天生至尊',
     baseKarma: 9, baseJade: 180,
-    stoneBonus: 2.00, jadeBonus: 1.40, karmaBonus: 0.75, qiBonus: 0.90,
+    stoneBonus: 2.00, jadeBonus: 1.40, karmaBonus: 0.45, qiBonus: 0.90,
     realmGrowth: 1.14,
     btBase: 0.008,
     desc: '胸生至尊宝骨，铭刻上古劫光宝术。全资源随大境界自动暴涨（每大境 ×1.14），破境成功率 +0.8%！',
@@ -74,8 +74,8 @@ const PHYSIQUES = [
   },
   {
     id: 'ph_eye', name: '重瞳', icon: '👁️', tierTag: '无敌重瞳',
-    baseKarma: 12, baseJade: 240,
-    stoneBonus: 2.10, jadeBonus: 2.40, karmaBonus: 0.85, qiBonus: 1.05,
+    baseKarma: 13, baseJade: 240,
+    stoneBonus: 2.10, jadeBonus: 2.40, karmaBonus: 0.55, qiBonus: 1.05,
     realmGrowth: 1.15, luckBase: 0.35, luckPerRealm: 0.08,
     btBase: 0.008,
     desc: '重瞳本是无敌路，一眼勘破虚妄洞府！加成随大境界自动变强（每大境 ×1.15），仙玉与气运暴增，破境成功率 +0.8%！',
@@ -83,71 +83,71 @@ const PHYSIQUES = [
   },
   {
     id: 'ph_dao', name: '先天道胎', icon: '☯️', tierTag: '近道圣躯',
-    baseKarma: 16, baseJade: 320,
-    stoneBonus: 2.60, jadeBonus: 1.80, karmaBonus: 1.00, qiBonus: 1.40,
+    baseKarma: 18, baseJade: 320,
+    stoneBonus: 2.60, jadeBonus: 1.80, karmaBonus: 0.65, qiBonus: 1.40,
     realmGrowth: 1.16, btBase: 0.012, cdCut: 0.20,
     desc: '先天近道之躯，天然契合天地法则！加成随大境界自动变强（每大境 ×1.16），永久缩减调息 -0.20s，破境成功率 +1.2%！',
     art: { id: 'pa_dao', name: '先天大道经', baseCost: 40, scale: 1.60, maxLv: 20, currency: 'jade', stonePerLv: 0.30, qiPerLv: 0.24, desc: '每级 +30% 灵石产出、+24% 修为感悟（随大境界增幅，消耗仙玉）。' }
   },
   {
     id: 'ph_ancient', name: '荒古圣体', icon: '⚜️', tierTag: '万古圣体',
-    baseKarma: 22, baseJade: 450,
-    stoneBonus: 4.20, jadeBonus: 1.80, karmaBonus: 1.20, qiBonus: 1.50,
+    baseKarma: 25, baseJade: 450,
+    stoneBonus: 4.20, jadeBonus: 1.80, karmaBonus: 0.80, qiBonus: 1.50,
     realmGrowth: 1.18,
     btBase: 0.012,
     desc: '黄金气血冲霄，大成圣体可叫板古之大帝！加成随大境界狂飙（每大境 ×1.18），破境成功率 +1.2%！',
     art: { id: 'pa_ancient', name: '荒古镇世诀', baseCost: 50, scale: 1.60, maxLv: 20, currency: 'jade', stonePerLv: 0.42, qiPerLv: 0.25, desc: '每级 +42% 灵石产出、+25% 修为感悟（随大境界增幅，消耗仙玉）。' }
   },
-  // ==================== 三大至高终极圣体（超史诗级加强：恐怖独立乘区 + 稀有破境率核心来源！） ====================
+  // ==================== 三大至高终极圣体（需轮回 10 / 20 / 30 世解封！） ====================
   {
     id: 'ph_eternal', name: '永恒仙体', icon: '🌟', tierTag: '至高仙体 · 阶一',
-    isSupreme: true,
-    baseKarma: 30, baseJade: 650,
-    stoneBonus: 60.00, jadeBonus: 45.00, karmaBonus: 18.00, qiBonus: 35.00,
+    isSupreme: true, reqPrestige: 10,
+    fixedKarma: 18000, baseKarma: 35, baseJade: 650,
+    stoneBonus: 60.00, jadeBonus: 45.00, karmaBonus: 2.50, qiBonus: 35.00,
     realmGrowth: 1.25,
     qiMultBase: 6.0, qiMultGrowth: 1.24,
     stoneMultBase: 6.0, stoneMultGrowth: 1.24,
     jadeMultBase: 4.0, jadeMultPerRealm: 0.60,
-    karmaMultBase: 3.0, karmaMultPerRealm: 0.35,
-    btBase: 0.030,
+    karmaMultBase: 1.6, karmaMultPerRealm: 0,
+    btBase: 0.045,
     luckBase: 2.00, luckPerRealm: 0.40,
     petExpMultBase: 2.5, petExpPerRealm: 0.25,
-    desc: '【超史诗级加强 · 独立乘区】仙辉永驻，万劫不灭！独立修为/灵石乘区起步 6.0x 且每大境 ×1.24；仙玉、道果、灵宠经验与气运恐怖飙升，并永久提供珍贵 +3.0% 破境成功率！',
+    desc: '【需集齐前六圣体且轮回 ≥ 10 世】独立修为/灵石乘区起步 6.0x 且每大境 ×1.24；仙玉、道果、灵宠经验与气运恐怖飙升，并永久提供 +4.5% 破境成功率！',
     art: { id: 'pa_eternal', name: '永恒不朽经', baseCost: 65, scale: 1.62, maxLv: 25, currency: 'jade', stonePerLv: 3.00, qiPerLv: 2.20, desc: '每级 +300% 灵石产出、+220% 修为感悟（随大境界大幅增幅，消耗仙玉）。' }
   },
   {
     id: 'ph_chaos', name: '混沌神体', icon: '🌌', tierTag: '太初神体 · 阶二',
-    isSupreme: true,
-    baseKarma: 45, baseJade: 950,
-    stoneBonus: 180.00, jadeBonus: 110.00, karmaBonus: 45.00, qiBonus: 100.00,
+    isSupreme: true, reqPrestige: 20,
+    fixedKarma: 220000, baseKarma: 55, baseJade: 950,
+    stoneBonus: 180.00, jadeBonus: 110.00, karmaBonus: 4.50, qiBonus: 100.00,
     realmGrowth: 1.30,
     qiMultBase: 12.0, qiMultGrowth: 1.30,
     stoneMultBase: 12.0, stoneMultGrowth: 1.30,
     jadeMultBase: 7.5, jadeMultPerRealm: 1.20,
-    karmaMultBase: 5.5, karmaMultPerRealm: 0.65,
-    btBase: 0.050,
+    karmaMultBase: 2.0, karmaMultPerRealm: 0,
+    btBase: 0.075,
     critBase: 0.18, critMultBase: 2.5, critMultPerRealm: 0.35,
     luckBase: 4.00, luckPerRealm: 0.80,
     petExpMultBase: 4.0, petExpPerRealm: 0.40,
-    desc: '【超史诗级加强 · 独立乘区】身融混沌海，吞吐诸天星河！独立修为/灵石乘区起步 12.0x 且每大境 ×1.30；暴击暴伤、仙玉、道果与灵宠经验逆天飞升，并永久提供 +5.0% 破境成功率！',
+    desc: '【需觉醒永恒仙体且轮回 ≥ 20 世】独立修为/灵石乘区起步 12.0x 且每大境 ×1.30；暴击暴伤、仙玉、道果与灵宠经验逆天飞升，并永久提供 +7.5% 破境成功率！',
     art: { id: 'pa_chaos', name: '混沌神诀', baseCost: 85, scale: 1.62, maxLv: 25, currency: 'jade', stonePerLv: 6.50, qiPerLv: 5.00, desc: '混沌神体专属至高神诀，每级 +650% 灵石、+500% 修为（随大境界大幅增幅）。' }
   },
   {
     id: 'ph_hongmeng', name: '鸿蒙至尊体', icon: '👑', tierTag: '万界第一 · 终极',
-    isSupreme: true,
-    baseKarma: 70, baseJade: 1500,
-    stoneBonus: 500.00, jadeBonus: 260.00, karmaBonus: 120.00, qiBonus: 300.00,
+    isSupreme: true, reqPrestige: 30,
+    fixedKarma: 3500000, baseKarma: 95, baseJade: 1500,
+    stoneBonus: 500.00, jadeBonus: 260.00, karmaBonus: 8.00, qiBonus: 300.00,
     realmGrowth: 1.36,
     qiMultBase: 28.0, qiMultGrowth: 1.36,
     stoneMultBase: 28.0, stoneMultGrowth: 1.36,
     jadeMultBase: 15.0, jadeMultPerRealm: 2.50,
-    karmaMultBase: 10.0, karmaMultPerRealm: 1.20,
-    btBase: 0.080,
+    karmaMultBase: 2.5, karmaMultPerRealm: 0,
+    btBase: 0.120,
     critBase: 0.25, critMultBase: 4.5, critMultPerRealm: 0.60,
     cdCut: 0.25,
     luckBase: 8.00, luckPerRealm: 1.50,
     petExpMultBase: 7.0, petExpPerRealm: 0.70,
-    desc: '【终极神话 · 万界第一独立乘区】开天辟地第一无上圣体！独立修为/灵石乘区起步 28.0x 且每大境 ×1.36，永久缩减调息 -0.25s，全资源统治诸天，并永久提供 +8.0% 破境成功率！',
+    desc: '【需觉醒混沌神体且轮回 ≥ 30 世】开天辟地第一无上圣体！独立修为/灵石乘区起步 28.0x 且每大境 ×1.36，永久缩减调息 -0.25s，全资源统治诸天，并永久提供 +12.0% 破境成功率！',
     art: { id: 'pa_hongmeng', name: '鸿蒙造化经', baseCost: 110, scale: 1.65, maxLv: 30, currency: 'jade', stonePerLv: 14.00, qiPerLv: 11.00, desc: '鸿蒙至尊体专属无上圣法，每级 +1400% 灵石、+1100% 修为（随大境界大幅增幅）。' }
   }
 ];
@@ -196,40 +196,41 @@ const ARTIFACTS = [
 
 // 辅助丹药（15阶 — 每两个大境界必有专属新丹药，消耗品，轮回时重置）
 const PILLS = [
-  { id: 'p_qi',       name: '聚气丹',     reqRealm: 0,  cost: 30,       qiMult: 1.40, stoneMult: 1.15, desc: '1.40x 吐纳修为，+15% 灵石（每颗消耗 1 次吐纳）。' },
-  { id: 'p_zhuji',    name: '筑基灵液',   reqRealm: 1,  cost: 180,      qiMult: 1.75, stoneMult: 1.30, desc: '1.75x 吐纳修为，1.30x 灵石。' },
-  { id: 'p_jindan',   name: '凝金丹',     reqRealm: 2,  cost: 1100,     qiMult: 2.15, stoneMult: 1.55, desc: '2.15x 吐纳修为，1.55x 灵石。' },
-  { id: 'p_yuanying', name: '蕴婴仙丹',   reqRealm: 4,  cost: 15000,    qiMult: 2.70, stoneMult: 1.95, desc: '2.70x 吐纳修为，1.95x 灵石。' },
-  { id: 'p_heti',     name: '天人合体丹', reqRealm: 6,  cost: 1.2e5,    qiMult: 3.10, stoneMult: 2.25, desc: '3.10x 吐纳修为，2.25x 灵石。' },
-  { id: 'p_dujie',    name: '九霄渡劫丹', reqRealm: 8,  cost: 9.5e5,    qiMult: 3.45, stoneMult: 2.50, desc: '3.45x 吐纳修为，2.50x 灵石。' },
-  { id: 'p_xian',     name: '九转金丹',   reqRealm: 9,  cost: 4.5e6,    qiMult: 3.85, stoneMult: 2.80, desc: '3.85x 仙灵修为，2.80x 灵石。' },
-  { id: 'p_tianxian', name: '凌霄仙露',   reqRealm: 11, cost: 2.8e7,    qiMult: 4.30, stoneMult: 3.15, desc: '4.30x 仙灵修为，3.15x 灵石。' },
-  { id: 'p_xuanxian', name: '玄元星辰丹', reqRealm: 13, cost: 1.8e8,    qiMult: 4.80, stoneMult: 3.50, desc: '4.80x 仙灵修为，3.50x 灵石。' },
-  { id: 'p_hong',     name: '鸿蒙道丹',   reqRealm: 15, cost: 1.2e9,    qiMult: 5.40, stoneMult: 3.95, desc: '5.40x 至高修为，3.95x 灵石。' },
-  { id: 'p_zhunsheng',name: '斩尸圣元丹', reqRealm: 17, cost: 9.0e9,    qiMult: 6.20, stoneMult: 4.50, desc: '6.20x 至高修为，4.50x 灵石。' },
-  { id: 'p_daozu',    name: '造化圣道丹', reqRealm: 19, cost: 7.5e10,   qiMult: 7.20, stoneMult: 5.20, desc: '7.20x 至高修为，5.20x 灵石。' },
-  { id: 'p_zhouzun',  name: '宙海永恒丹', reqRealm: 21, cost: 6.5e11,   qiMult: 8.50, stoneMult: 6.20, desc: '8.50x 超脱修为，6.20x 灵石。' },
-  { id: 'p_wuji',     name: '无极大道丹', reqRealm: 23, cost: 6.0e12,   qiMult: 10.2, stoneMult: 7.50, desc: '10.2x 超脱修为，7.50x 灵石。' },
-  { id: 'p_wangu',    name: '万古超脱神丹',reqRealm: 25,cost: 6.0e13,   qiMult: 12.8, stoneMult: 9.20, desc: '12.8x 终极修为，9.20x 灵石。' }
+  { id: 'p_qi',       name: '聚气丹',     reqRealm: 0,  cost: 45,       qiMult: 1.40, stoneMult: 1.15, desc: '1.40x 吐纳修为，+15% 灵石（每颗消耗 1 次吐纳）。' },
+  { id: 'p_zhuji',    name: '筑基灵液',   reqRealm: 1,  cost: 324,      qiMult: 1.75, stoneMult: 1.30, desc: '1.75x 吐纳修为，1.30x 灵石。' },
+  { id: 'p_jindan',   name: '凝金丹',     reqRealm: 2,  cost: 2310,     qiMult: 2.15, stoneMult: 1.55, desc: '2.15x 吐纳修为，1.55x 灵石。' },
+  { id: 'p_yuanying', name: '蕴婴仙丹',   reqRealm: 4,  cost: 45000,    qiMult: 2.70, stoneMult: 1.95, desc: '2.70x 吐纳修为，1.95x 灵石。' },
+  { id: 'p_heti',     name: '天人合体丹', reqRealm: 6,  cost: 535824,    qiMult: 3.10, stoneMult: 2.25, desc: '3.10x 吐纳修为，2.25x 灵石。' },
+  { id: 'p_dujie',    name: '九霄渡劫丹', reqRealm: 8,  cost: 6.31e06,    qiMult: 3.45, stoneMult: 2.50, desc: '3.45x 吐纳修为，2.50x 灵石。' },
+  { id: 'p_xian',     name: '九转金丹',   reqRealm: 9,  cost: 4.05e07,    qiMult: 3.85, stoneMult: 2.80, desc: '3.85x 仙灵修为，2.80x 灵石。' },
+  { id: 'p_tianxian', name: '凌霄仙露',   reqRealm: 11, cost: 3.75e08,    qiMult: 4.30, stoneMult: 3.15, desc: '4.30x 仙灵修为，3.15x 灵石。' },
+  { id: 'p_xuanxian', name: '玄元星辰丹', reqRealm: 13, cost: 3.59e09,    qiMult: 4.80, stoneMult: 3.50, desc: '4.80x 仙灵修为，3.50x 灵石。' },
+  { id: 'p_hong',     name: '鸿蒙道丹',   reqRealm: 15, cost: 3.56e10,    qiMult: 5.40, stoneMult: 3.95, desc: '5.40x 至高修为，3.95x 灵石。' },
+  { id: 'p_zhunsheng',name: '斩尸圣元丹', reqRealm: 17, cost: 4.05e11,    qiMult: 6.20, stoneMult: 4.50, desc: '6.20x 至高修为，4.50x 灵石。' },
+  { id: 'p_daozu',    name: '造化圣道丹', reqRealm: 19, cost: 5.27e12,   qiMult: 7.20, stoneMult: 5.20, desc: '7.20x 至高修为，5.20x 灵石。' },
+  { id: 'p_zhouzun',  name: '宙海永恒丹', reqRealm: 21, cost: 7.14e13,   qiMult: 8.50, stoneMult: 6.20, desc: '8.50x 超脱修为，6.20x 灵石。' },
+  { id: 'p_wuji',     name: '无极大道丹', reqRealm: 23, cost: 1.03e15,   qiMult: 10.2, stoneMult: 7.50, desc: '10.2x 超脱修为，7.50x 灵石。' },
+  { id: 'p_wangu',    name: '万古超脱神丹',reqRealm: 25,cost: 1.61e16,   qiMult: 12.8, stoneMult: 9.20, desc: '12.8x 终极修为，9.20x 灵石。' }
 ];
 
 // 轮回神通（消耗轮回道果，永久保留，线性成长防爆炸）
 const KARMA_PERKS = [
-  { id: 'k_qi',    name: '宿慧觉醒', baseCost: 1, scale: 1.75, maxLv: 25, desc: '永久 +15% 吐纳修为（线性叠加）。' },
-  { id: 'k_stone', name: '聚宝仙瞳', baseCost: 1, scale: 1.75, maxLv: 25, desc: '永久 +20% 灵石与秘宝产出。' },
-  { id: 'k_speed', name: '缩地成寸', baseCost: 2, scale: 2.1,  maxLv: 6,  desc: '永久降低调息下限 -0.06s（最低可至 0.24s）。' },
-  { id: 'k_jade',  name: '仙缘庇佑', baseCost: 2, scale: 1.9,  maxLv: 15, desc: '永久 +15% 仙玉获取与机缘秘宝掉率。' },
-  { id: 'k_luck',  name: '天道气运', baseCost: 2, scale: 1.95, maxLv: 15, desc: '永久 +25% 宝物与先天至宝掉落概率。' }
+  { id: 'k_qi',    name: '宿慧觉醒', baseCost: 1, scale: 1.24, maxLv: 100, desc: '永久 +25% 吐纳修为（最高 100 级 / +2500%）。' },
+  { id: 'k_stone', name: '聚宝仙瞳', baseCost: 1, scale: 1.24, maxLv: 100, desc: '永久 +30% 灵石与秘宝产出（最高 100 级 / +3000%）。' },
+  { id: 'k_speed', name: '缩地成寸', baseCost: 2, scale: 2.35, maxLv: 10,  desc: '永久降低调息下限 -0.04s（最低可至 0.20s）。' },
+  { id: 'k_jade',  name: '仙缘庇佑', baseCost: 2, scale: 1.34, maxLv: 60,  desc: '永久 +20% 仙玉获取与机缘秘宝掉率（最高 60 级）。' },
+  { id: 'k_luck',  name: '天道气运', baseCost: 2, scale: 1.36, maxLv: 60,  desc: '永久 +25% 宝物与灵宠掉落概率（最高 60 级）。' },
+  { id: 'k_karma', name: '轮回印记', baseCost: 5, scale: 1.48, maxLv: 40,  desc: '永久 +12% 重生轮回道果获取（最高 40 级 / +480%）。' }
 ];
 
 // ==================== 12 大上古灵宠（与至宝相同：吐纳与开秘宝随机结缘，重复结缘自动升级，不可购买！） ====================
 const PET_MAX_LEVEL = 100;
 
 const PET_TIERS = [
-  { id: 'lingshou',  name: '灵兽',           baseRate: 0.011,    expMult: 1.0, maxJadeReward: 5,  badgeCls: 'bg-slate-500/25 text-slate-200 border-slate-400/40',     cardCls: 'border-slate-700 bg-xian-850', desc: '山林灵脉孕育的通灵异兽，初入仙途便有缘遇见。' },
-  { id: 'sixiang',   name: '四象圣兽',       baseRate: 0.0024,   expMult: 1.6, maxJadeReward: 15, badgeCls: 'bg-teal-500/25 text-teal-200 border-teal-400/50',        cardCls: 'border-teal-500/45 bg-teal-950/25', desc: '镇守四极的青龙、白虎、朱雀、玄龟圣兽，机缘难得。' },
-  { id: 'ruishou',   name: '上古瑞兽 / 凶兽', baseRate: 0.00045,  expMult: 2.4, maxJadeReward: 35, badgeCls: 'bg-amber-500/25 text-amber-200 border-amber-400/50',     cardCls: 'border-amber-500/50 bg-amber-950/25', desc: '太古传说的祥瑞与凶兽，结缘后带来惊人气运与资源掠夺！' },
-  { id: 'honghuang', name: '洪荒 / 太初神兽', baseRate: 0.000045, expMult: 3.5, maxJadeReward: 80, badgeCls: 'bg-fuchsia-500/25 text-fuchsia-200 border-fuchsia-400/60', cardCls: 'border-fuchsia-400/60 bg-gradient-to-br from-fuchsia-950/55 via-amber-950/35 to-indigo-950/55', desc: '开天时代的无上神兽，全境全图极低概率结缘认主！' }
+  { id: 'lingshou',  name: '灵兽',           reqPrestige: 0,           baseRate: 0.011,    expMult: 1.0, maxJadeReward: 5,  badgeCls: 'bg-slate-500/25 text-slate-200 border-slate-400/40',     cardCls: 'border-slate-700 bg-xian-850', desc: '山林灵脉孕育的通灵异兽，初入仙途便有缘遇见。' },
+  { id: 'sixiang',   name: '四象圣兽',       reqPrestige: 1,       baseRate: 0.0024,   expMult: 1.6, maxJadeReward: 15, badgeCls: 'bg-teal-500/25 text-teal-200 border-teal-400/50',        cardCls: 'border-teal-500/45 bg-teal-950/25', desc: '镇守四极的青龙、白虎、朱雀、玄龟圣兽，机缘难得。' },
+  { id: 'ruishou',   name: '上古瑞兽 / 凶兽', reqPrestige: 5, baseRate: 0.00045,  expMult: 2.4, maxJadeReward: 35, badgeCls: 'bg-amber-500/25 text-amber-200 border-amber-400/50',     cardCls: 'border-amber-500/50 bg-amber-950/25', desc: '太古传说的祥瑞与凶兽，结缘后带来惊人气运与资源掠夺！' },
+  { id: 'honghuang', name: '洪荒 / 太初神兽', reqPrestige: 10, baseRate: 0.000045, expMult: 3.5, maxJadeReward: 80, badgeCls: 'bg-fuchsia-500/25 text-fuchsia-200 border-fuchsia-400/60', cardCls: 'border-fuchsia-400/60 bg-gradient-to-br from-fuchsia-950/55 via-amber-950/35 to-indigo-950/55', desc: '开天时代的无上神兽，全境全图极低概率结缘认主！' }
 ];
 
 const SPIRIT_PETS = [
@@ -261,12 +262,12 @@ const PET_LUCK_UPGRADES = [
 // ==================== 宝物品阶划分（含三大先天至宝） ====================
 // 重复获得自动升级（三大先天至宝唯一获取无需升级，全境界全界域极低概率掉落）
 const RELIC_TIERS = [
-  { id: 'faqi',    name: '法器',           baseRate: 0.014,    badgeCls: 'bg-slate-500/25 text-slate-200 border-slate-400/40',     cardCls: 'border-slate-700 bg-xian-850', desc: '最低阶修炼辅助工具，蕴含微弱灵气，多为炼气期修士使用。' },
-  { id: 'lingqi',  name: '灵器 / 宝器',    baseRate: 0.0042,   badgeCls: 'bg-sky-500/25 text-sky-200 border-sky-400/45',           cardCls: 'border-sky-500/40 bg-sky-950/25', desc: '具备一定灵性，刻有阵法禁制，筑基至金丹期主力灵物。' },
-  { id: 'fabao',   name: '法宝',           baseRate: 0.0011,   badgeCls: 'bg-violet-500/25 text-violet-200 border-violet-400/45',  cardCls: 'border-violet-500/45 bg-violet-950/25', desc: '可收入体内温养，威力巨大，元婴及以上方能发挥威能。' },
-  { id: 'lingbao', name: '通天灵宝 / 古宝', baseRate: 0.00022,  badgeCls: 'bg-amber-500/25 text-amber-200 border-amber-400/50',     cardCls: 'border-amber-500/50 bg-amber-950/25', desc: '蕴含法则之力与器灵，足以成为宗门镇派之宝。' },
-  { id: 'xianqi',  name: '仙器 / 神器',    baseRate: 0.000035, badgeCls: 'bg-rose-500/25 text-rose-200 border-rose-400/60',        cardCls: 'border-rose-500/55 bg-rose-950/30', desc: '超越凡俗界限，具备毁天灭地之能，掉率极其稀少！' },
-  { id: 'supreme', name: '先天至宝',       baseRate: 0.0000008,badgeCls: 'bg-gradient-to-r from-amber-400/35 to-fuchsia-500/35 text-amber-100 border-amber-300', cardCls: 'border-amber-300/80 bg-gradient-to-br from-fuchsia-950/60 via-amber-950/40 to-indigo-950/60', desc: '开天辟地孕育的无上至宝，全境界全界域皆可掉落，唯一获取无需升级！' }
+  { id: 'faqi',    name: '法器',           reqPrestige: 0,           baseRate: 0.014,    badgeCls: 'bg-slate-500/25 text-slate-200 border-slate-400/40',     cardCls: 'border-slate-700 bg-xian-850', desc: '最低阶修炼辅助工具，蕴含微弱灵气，多为炼气期修士使用。' },
+  { id: 'lingqi',  name: '灵器 / 宝器',    reqPrestige: 1,    baseRate: 0.0042,   badgeCls: 'bg-sky-500/25 text-sky-200 border-sky-400/45',           cardCls: 'border-sky-500/40 bg-sky-950/25', desc: '具备一定灵性，刻有阵法禁制，筑基至金丹期主力灵物。' },
+  { id: 'fabao',   name: '法宝',           reqPrestige: 3,           baseRate: 0.0011,   badgeCls: 'bg-violet-500/25 text-violet-200 border-violet-400/45',  cardCls: 'border-violet-500/45 bg-violet-950/25', desc: '可收入体内温养，威力巨大，元婴及以上方能发挥威能。' },
+  { id: 'lingbao', name: '通天灵宝 / 古宝', reqPrestige: 6, baseRate: 0.00022,  badgeCls: 'bg-amber-500/25 text-amber-200 border-amber-400/50',     cardCls: 'border-amber-500/50 bg-amber-950/25', desc: '蕴含法则之力与器灵，足以成为宗门镇派之宝。' },
+  { id: 'xianqi',  name: '仙器 / 神器',    reqPrestige: 10,    baseRate: 0.000035, badgeCls: 'bg-rose-500/25 text-rose-200 border-rose-400/60',        cardCls: 'border-rose-500/55 bg-rose-950/30', desc: '超越凡俗界限，具备毁天灭地之能，掉率极其稀少！' },
+  { id: 'supreme', name: '先天至宝',       reqPrestige: 15,       baseRate: 0.0000008,badgeCls: 'bg-gradient-to-r from-amber-400/35 to-fuchsia-500/35 text-amber-100 border-amber-300', cardCls: 'border-amber-300/80 bg-gradient-to-br from-fuchsia-950/60 via-amber-950/40 to-indigo-950/60', desc: '开天辟地孕育的无上至宝，全境界全界域皆可掉落，唯一获取无需升级！' }
 ];
 
 const RELICS = [
@@ -347,3 +348,40 @@ const VEIN_BUILDINGS = [
   { id: 'v_luck', name: '炼宝灵阁', icon: '🏯', baseCost: 5000,  scale: 1.55, maxLv: 999, qiPerLv: 0,    petExpPerLv: 0,    luckPerLv: 0.06, btPerLv: 0,     desc: '聚运纳宝，每级 +6% 至宝掉落与灵宠结缘概率（最高 999 级）。' },
   { id: 'v_stone',name: '聚宝灵矿', icon: '⛏️', baseCost: 2500,  scale: 1.48, maxLv: 999, qiPerLv: 0,    petExpPerLv: 0,    luckPerLv: 0,    stonePerLv: 0.12, desc: '开采上古仙矿，每级 +12% 灵石产出（最高 999 级）。' }
 ];
+
+
+// ==================== 化神及以上各大境界专属雷劫名称（突破大境界时必渡雷劫！） ====================
+const THUNDER_TRIBULATIONS = {
+  4:  '四九化神心雷劫',
+  5:  '六九太虚罡雷劫',
+  6:  '九霄天人合一雷劫',
+  7:  '紫霄大乘灭世雷劫',
+  8:  '九九重玄渡劫神雷',
+  9:  '九重飞升天门仙劫',
+  10: '厚土坤元仙雷劫',
+  11: '凌霄清微神雷劫',
+  12: '太上真灵寂灭劫',
+  13: '玄元星穹紫雷劫',
+  14: '不朽金身焚天劫',
+  15: '太乙时光因果雷劫',
+  16: '大罗永恒虚空神劫',
+  17: '斩尸证道混元雷劫',
+  18: '天道降罚圣人灭世劫',
+  19: '鸿蒙紫霄道祖天劫',
+  20: '诸天万界归墟神劫',
+  21: '宙海时空崩灭大劫',
+  22: '焚道绝灭纪元雷劫',
+  23: '无极太初混沌神劫',
+  24: '苦海彼岸永恒天劫',
+  25: '万古唯我独尊神雷劫',
+  26: '太初鸿蒙创世终极天劫'
+};
+
+function getTribulationName(targetRealmIdx) {
+  if (THUNDER_TRIBULATIONS[targetRealmIdx]) return THUNDER_TRIBULATIONS[targetRealmIdx];
+  if (targetRealmIdx >= REALMS.length) {
+    const ascStep = targetRealmIdx - REALMS.length + 1;
+    return `无尽超脱第${ascStep}纪创世神劫`;
+  }
+  return '九霄破境雷劫';
+}

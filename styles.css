@@ -470,11 +470,13 @@ body.theme-supreme .bg-xian-900 {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: var(--bw, 24px);
-  height: 140vh;
+  width: var(--bw, 22px);
+  height: 130vh;
   transform-origin: center center;
+  will-change: transform, opacity;
   animation: paBeamPulse 2.2s ease-in-out infinite;
 }
+.pa-card-shake { animation: paShakeHeavy 0.55s ease-out; }
 .pa-particle {
   position: absolute;
   top: 50%;
