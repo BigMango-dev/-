@@ -3,8 +3,24 @@
    ============================================================================ */
 window.getGameState = () => state;
 window.applyCloudState = (parsed) => {
+  const prevLocal = state;
+  const localTs = Number(prevLocal && prevLocal.lastActiveAt) || 0;
+  const cloudTs = Math.max(Number(parsed && parsed.lastActiveAt) || 0, Number(parsed && parsed.updatedAt) || 0);
   mergeState(parsed);
   if (typeof activeRandomEvent !== 'undefined') activeRandomEvent = null;
+
+  // 若云端存档处于「自动修炼」状态且距离上次活跃已超过 10 秒，立即补算离线闭关收益（最长 12 小时）
+  const refTs = cloudTs || state.lastActiveAt || 0;
+  if (state.autoMeditate && refTs > 0) {
+    const offSec = (Date.now() - refTs) / 1000;
+    if (offSec >= 10) {
+      const snap = captureSnap();
+      advanceSimulation(offSec, true);
+      postAwaySummary(Math.min(43200, offSec), snap, '离线闭关');
+    }
+  }
+  state.lastActiveAt = Math.max(Date.now(), localTs);
+  lastRealTime = Date.now();
   try { localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(state)); } catch (_) {}
   hudDirty = true;
   flushHUD();
@@ -247,8 +263,13 @@ document.getElementById('btn-quick-chests').onclick = () => { activeTab = 'treas
 
 DOM.autoMedBtn.onclick = () => {
   state.autoMeditate = !state.autoMeditate;
+  if (state.autoMeditate && cooldownRemaining <= 0) {
+    performMeditate(false, 1);
+  }
   hudDirty = true;
   flushHUD();
+  saveGame(false);
+  showToast(state.autoMeditate ? '🌀 已开启自动挂机修炼（支持后台与离线闭关）' : '🌀 已关闭自动修炼', state.autoMeditate ? 'cyan' : 'amber');
 };
 if (DOM.autoBreakBtn) {
   DOM.autoBreakBtn.onclick = () => {
