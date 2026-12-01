@@ -169,10 +169,10 @@ function gameLoop() {
       DOM.dockMedBtn.disabled = false;
       DOM.cdFill.style.transform = 'scaleX(1)';
       DOM.dockCdBar.style.transform = 'scaleX(1)';
-      setText('cdTimer', DOM.cdTimer, `就绪 (${totalCd.toFixed(2)}s)`);
       setText('dockCd', DOM.dockCdText, '就绪');
       setText('stageStatus', DOM.stageStatus, '灵气充盈，按空格或点击打坐吐纳');
     }
+    setText('cdTimer', DOM.cdTimer, `就绪 (${totalCd.toFixed(2)}s)`);
   } else {
     if (lastCdReady !== false) {
       lastCdReady = false;

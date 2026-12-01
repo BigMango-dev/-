@@ -1628,19 +1628,30 @@ function renderArtsTab(container) {
   const realmArtCards = flatArtEntries.map(({ r, rShort, a, lv }) => {
     const calc = calcBulk(a.baseCost, a.scale, lv, a.maxLv, state.stones);
     const isCurrent = r.idx === state.realmIdx;
+    const isSpeed = (a.cdCutPerLv || 0) > 0;
+    const maxCut = (a.cdCutPerLv || 0) * (a.maxLv || 10);
+    const curCut = Math.min(2.50, lv * (a.cdCutPerLv || 0));
+    const descHtml = isSpeed
+      ? (isCurrent
+          ? `每级缩减本境吐纳调息 <strong class="text-cyan-300">-${a.cdCutPerLv.toFixed(2)}s</strong>（当前已减 -${curCut.toFixed(2)}s / 最高 -${maxCut.toFixed(2)}s，破大境重置）。`
+          : `旧境提速身法（仅在「${rShort}」生效，突破大境界后已由新境身法接替）。`)
+      : `每级基础 +${fmt(a.qiAdd)} 修为，+${fmt(a.stoneAdd)} 灵石。`;
+    const borderCls = isCurrent
+      ? (isSpeed ? 'border-cyan-400/65 shadow' : 'border-teal-400/55 shadow')
+      : 'border-slate-800';
     return `
-      <div class="p-3.5 rounded-xl bg-xian-850 border ${isCurrent ? 'border-teal-400/55 shadow' : 'border-slate-800'} flex flex-col justify-between gap-2.5">
+      <div class="p-3.5 rounded-xl bg-xian-850 border ${borderCls} flex flex-col justify-between gap-2.5">
         <div>
           <div class="flex items-center justify-between gap-2">
-            <span class="font-extrabold text-sm text-white">📖 《${a.name}》</span>
-            <span class="px-2 py-0.5 rounded-md bg-xian-950 text-[11px] font-mono font-bold text-teal-300 shrink-0">Lv ${lv}/${a.maxLv}</span>
+            <span class="font-extrabold text-sm text-white">${isSpeed ? '⚡' : '📖'} 《${a.name}》</span>
+            <span class="px-2 py-0.5 rounded-md bg-xian-950 text-[11px] font-mono font-bold ${isSpeed ? 'text-cyan-300' : 'text-teal-300'} shrink-0">Lv ${lv}/${a.maxLv}</span>
           </div>
-          <div class="text-[11px] text-amber-300/90 mt-0.5">${rShort}专属功法</div>
-          <p class="text-xs text-slate-400 mt-1">每级基础 +${fmt(a.qiAdd)} 修为，+${fmt(a.stoneAdd)} 灵石。</p>
+          <div class="text-[11px] ${isSpeed ? 'text-cyan-300/90' : 'text-amber-300/90'} mt-0.5">${rShort}${isSpeed ? ' · 提速身法' : '专属功法'}</div>
+          <p class="text-xs text-slate-400 mt-1">${descHtml}</p>
         </div>
         <button data-buy-art="${a.id}" ${calc.canBuy ? '' : 'disabled'} class="w-full py-2 px-3 rounded-xl font-extrabold text-xs transition active:scale-95 ${
           calc.maxed ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 cursor-default'
-          : 'bg-teal-600 hover:bg-teal-500 disabled:bg-xian-950 disabled:text-slate-500 disabled:border disabled:border-slate-800 text-white'
+          : (isSpeed ? 'bg-cyan-600 hover:bg-cyan-500' : 'bg-teal-600 hover:bg-teal-500') + ' disabled:bg-xian-950 disabled:text-slate-500 disabled:border disabled:border-slate-800 text-white'
         }">${fmtBulkBtn(calc, '参悟', '灵石')}</button>
       </div>
     `;

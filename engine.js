@@ -493,7 +493,10 @@ function attemptBreakthrough(isAuto = false, silent = false) {
       rewards.unshift(`🌩️ 渡过「${tribName}」赠 +${(tribBonusPct * 100).toFixed(1)}% 修为`);
     }
     if (unlockedArtNames.length) {
-      rewards.push(`领悟双功法：《${unlockedArtNames.join('》/《')}》`);
+      rewards.push(`领悟三功法：《${unlockedArtNames.join('》/《')}》`);
+    }
+    if (isMajor) {
+      rewards.push(`⏳ 新境威压 · 吐纳重置为 ${getCooldownSeconds().toFixed(2)}s`);
     }
     if (isMajor && r.isEndless) {
       rewards.push(`♾️ 无尽升阶 · 第 ${r.ascStep} 阶`);
@@ -518,7 +521,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
 
     const tribLog = isThunderTrib ? `，成功渡过 <span class="feed-fuchsia">「${tribName}」</span> 获雷劫淬体 <span class="feed-strong">+${fmt(tribBonusQi)} 修为(${(tribBonusPct * 100).toFixed(1)}%)</span>` : '';
     addLog(
-      `${isMajor ? '🌟 <span class="feed-fuchsia">' + (isAuto ? '[自动] ' : '') + '大境界突破！</span>' : '⚡ <span class="feed-amber">' + (isAuto ? '[自动] ' : '') + '破境成功！</span>'}踏入 <span class="feed-strong">${fullRealmName}</span>${tribLog}，获 <span class="feed-emerald">+${fmt(jadeReward)} 仙玉</span>${unlockedArtNames.length ? `，领悟 <span class="feed-amber">《${unlockedArtNames[0]}》等双功法</span>` : ''}！`,
+      `${isMajor ? '🌟 <span class="feed-fuchsia">' + (isAuto ? '[自动] ' : '') + '大境界突破！</span>' : '⚡ <span class="feed-amber">' + (isAuto ? '[自动] ' : '') + '破境成功！</span>'}踏入 <span class="feed-strong">${fullRealmName}</span>${tribLog}，获 <span class="feed-emerald">+${fmt(jadeReward)} 仙玉</span>${unlockedArtNames.length ? `，领悟 <span class="feed-amber">《${unlockedArtNames[0]}》等三门功法</span>` : ''}！`,
       isMajor ? 'major' : 'break'
     );
 
@@ -616,6 +619,7 @@ function attemptAscension(isAuto = false, silent = false) {
       rewards.push(`+${stage.pillReward.count} 💊 ${stage.pillReward.name}`);
     }
     rewards.push(`永久 ${stage.qiMult}x 修为 / ${stage.stoneMult}x 灵石`);
+    rewards.push(`⏳ 新境威压 · 吐纳重置为 ${getCooldownSeconds().toFixed(2)}s`);
 
     showBreakthroughAnimation({
       type: 'ascend',
