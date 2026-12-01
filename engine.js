@@ -854,6 +854,9 @@ function trySpawnRandomEvent() {
     };
   }
 
+  if (typeof playBreakthroughSound === 'function') {
+    playBreakthroughSound(activeRandomEvent.kind === 'calamity' ? 'fail' : 'major');
+  }
   if (typeof renderRandomEventBanner === 'function') renderRandomEventBanner();
   clearTimeout(randomEventTimer);
   randomEventTimer = setTimeout(() => {

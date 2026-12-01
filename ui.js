@@ -27,7 +27,7 @@ const DOM = {
   worldMult: document.getElementById('ui-world-mult'),
   stageStatus: document.getElementById('stage-status-text'),
   activeBuffsBar: document.getElementById('active-buffs-bar'),
-  randomEventBanner: document.getElementById('random-event-banner'),
+  randomEventOverlay: document.getElementById('random-event-overlay'),
   sprite: document.getElementById('meditate-sprite'),
   medBtn: document.getElementById('btn-meditate'),
   cdFill: document.getElementById('cooldown-bar-fill'),
@@ -1093,56 +1093,98 @@ function showPhysiqueAwakeningAnimation(ph, isReplay = false) {
 
 document.getElementById('physique-awakening-overlay')?.addEventListener('click', stopPhysiqueAwakeningAnim);
 
-// ==================== ⚡ 天机异动横幅 & 限时状态胶囊渲染 ====================
+// ==================== ⚡ 天机异动全屏 Pop-Out 弹窗 & 限时状态胶囊渲染 ====================
 function renderRandomEventBanner() {
-  if (!DOM.randomEventBanner) return;
+  const overlay = DOM.randomEventOverlay || document.getElementById('random-event-overlay');
+  if (!overlay) return;
   if (typeof activeRandomEvent === 'undefined' || !activeRandomEvent) {
-    DOM.randomEventBanner.classList.add('hidden');
-    DOM.randomEventBanner.innerHTML = '';
+    overlay.classList.add('hidden');
+    overlay.classList.remove('bt-anim-active');
     return;
   }
+
   const ev = activeRandomEvent;
-  const remSec = Math.max(0, Math.ceil((ev.expiresAt - Date.now()) / 1000));
+  const now = Date.now();
+  const remSec = Math.max(0, Math.ceil((ev.expiresAt - now) / 1000));
+  const ratio = Math.max(0, Math.min(1, (ev.expiresAt - now) / 25000));
   const isCal = ev.kind === 'calamity';
 
-  DOM.randomEventBanner.className = `p-3 rounded-xl border ${
-    isCal ? 'bg-gradient-to-r from-rose-950/90 via-xian-900 to-amber-950/60 border-rose-500/65 shadow-[0_0_20px_rgba(244,63,94,0.25)]'
-          : 'bg-gradient-to-r from-teal-950/90 via-indigo-950/80 to-amber-950/50 border-amber-400/65 shadow-[0_0_20px_rgba(251,191,36,0.2)]'
-  } space-y-2`;
-  DOM.randomEventBanner.innerHTML = `
-    <div class="flex items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5 min-w-0">
-        <span class="text-base">${ev.icon}</span>
-        <span class="font-black text-xs sm:text-sm ${isCal ? 'text-rose-200' : 'text-amber-200'} truncate">${isCal ? '劫难降临' : '特殊机缘'} · ${ev.title}</span>
-      </div>
-      <span id="ev-countdown-sec" class="px-2 py-0.5 rounded-full bg-black/45 text-[10px] font-mono font-bold ${remSec <= 8 ? 'text-rose-300' : 'text-amber-300'} shrink-0">${remSec}s 后自动稳妥</span>
-    </div>
-    <p class="text-[11px] text-slate-200 leading-relaxed">${ev.desc}</p>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-      ${ev.choices.map((c, idx) => `
-        <button data-ev-choice="${idx}" class="p-2 rounded-lg text-left border transition active:scale-[0.98] ${
-          idx === 0
-            ? (isCal ? 'bg-rose-500/20 hover:bg-rose-500/35 border-rose-400/50 text-rose-100' : 'bg-amber-500/20 hover:bg-amber-500/35 border-amber-400/50 text-amber-100')
-            : 'bg-xian-850 hover:bg-xian-800 border-slate-600 text-slate-200'
-        }">
-          <div class="font-extrabold text-[11px]">${c.label}</div>
-          <div class="text-[10px] opacity-80 mt-0.5">${c.hint}</div>
+  const aurora = document.getElementById('ev-aurora');
+  const card = document.getElementById('ev-card');
+  const badge = document.getElementById('ev-badge');
+  const secEl = document.getElementById('ev-countdown-sec');
+  const barEl = document.getElementById('ev-countdown-bar');
+  const iconEl = document.getElementById('ev-icon');
+  const titleEl = document.getElementById('ev-title');
+  const descEl = document.getElementById('ev-desc');
+  const choicesEl = document.getElementById('ev-choices');
+
+  if (aurora) {
+    aurora.style.background = isCal
+      ? 'radial-gradient(circle, rgba(244,63,94,0.48), rgba(136,19,55,0.25), #07040a 76%)'
+      : 'radial-gradient(circle, rgba(251,191,36,0.46), rgba(45,212,191,0.24), #050a14 76%)';
+  }
+  if (card) {
+    card.className = isCal
+      ? 'relative z-10 max-w-lg w-full text-center space-y-4 px-6 py-7 rounded-3xl border border-rose-400/85 bg-gradient-to-b from-rose-950/95 via-xian-900/95 to-black/95 shadow-[0_0_80px_rgba(244,63,94,0.6)] pa-card-shake'
+      : 'relative z-10 max-w-lg w-full text-center space-y-4 px-6 py-7 rounded-3xl border border-amber-300/85 bg-gradient-to-b from-teal-950/95 via-indigo-950/95 to-xian-950/95 shadow-[0_0_80px_rgba(251,191,36,0.55)]';
+  }
+  if (badge) {
+    badge.className = isCal
+      ? 'inline-block px-3.5 py-1 rounded-full text-[11px] font-black tracking-[0.22em] uppercase border bg-rose-500/25 border-rose-300/70 text-rose-100'
+      : 'inline-block px-3.5 py-1 rounded-full text-[11px] font-black tracking-[0.22em] uppercase border bg-amber-400/25 border-amber-200/70 text-amber-100';
+    badge.textContent = isCal ? '🌩️ 天地劫难降临' : '✨ 逆天特殊机缘';
+  }
+  if (secEl) {
+    secEl.textContent = `${remSec}s 后自动稳妥`;
+    secEl.className = `px-3 py-1 rounded-full bg-black/50 border border-white/15 text-xs font-mono font-extrabold ${remSec <= 8 ? 'text-rose-300' : 'text-amber-300'}`;
+  }
+  if (barEl) {
+    barEl.className = `cd-gpu-bar h-full w-full ${isCal ? 'bg-gradient-to-r from-rose-500 via-amber-400 to-rose-400' : 'bg-gradient-to-r from-amber-300 via-teal-300 to-fuchsia-400'}`;
+    barEl.style.transform = `scaleX(${ratio})`;
+  }
+  if (iconEl) iconEl.textContent = ev.icon;
+  if (titleEl) titleEl.textContent = ev.title;
+  if (descEl) descEl.textContent = ev.desc;
+
+  if (choicesEl) {
+    choicesEl.innerHTML = ev.choices.map((c, idx) => {
+      const needsStone = idx === 0 && typeof ev.cost === 'number' && ev.cost > 0 && ev.id !== 'ev_demon';
+      const cantAfford = needsStone && state.stones < ev.cost;
+      const btnCls = idx === 0
+        ? (isCal
+            ? 'bg-gradient-to-br from-rose-600/35 to-amber-600/25 hover:brightness-115 border-rose-400/70 text-rose-50'
+            : 'bg-gradient-to-br from-amber-500/35 to-teal-500/25 hover:brightness-115 border-amber-300/75 text-amber-50')
+        : 'bg-xian-850/95 hover:bg-xian-800 border-slate-600 text-slate-100';
+      return `
+        <button data-ev-choice="${idx}" ${cantAfford ? 'disabled' : ''} class="p-3.5 rounded-2xl text-left border transition active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed shadow-lg ${btnCls}">
+          <div class="font-black text-xs sm:text-sm">${c.label}${cantAfford ? ' (灵石不足)' : ''}</div>
+          <div class="text-[11px] opacity-85 mt-1 leading-snug">${c.hint}</div>
         </button>
-      `).join('')}
-    </div>
-  `;
-  DOM.randomEventBanner.querySelectorAll('[data-ev-choice]').forEach(btn => {
-    btn.onclick = () => resolveRandomEvent(Number(btn.dataset.evChoice), false);
-  });
+      `;
+    }).join('');
+    choicesEl.querySelectorAll('[data-ev-choice]').forEach(btn => {
+      btn.onclick = () => resolveRandomEvent(Number(btn.dataset.evChoice), false);
+    });
+  }
+
+  overlay.classList.remove('hidden', 'bt-anim-active');
+  void overlay.offsetWidth;
+  overlay.classList.add('bt-anim-active');
 }
 
 function updateActiveBuffsBar() {
-  if (DOM.randomEventBanner && typeof activeRandomEvent !== 'undefined' && activeRandomEvent) {
+  if (typeof activeRandomEvent !== 'undefined' && activeRandomEvent) {
+    const now = Date.now();
+    const rem = Math.max(0, Math.ceil((activeRandomEvent.expiresAt - now) / 1000));
+    const ratio = Math.max(0, Math.min(1, (activeRandomEvent.expiresAt - now) / 25000));
     const secEl = document.getElementById('ev-countdown-sec');
     if (secEl) {
-      const rem = Math.max(0, Math.ceil((activeRandomEvent.expiresAt - Date.now()) / 1000));
       secEl.textContent = `${rem}s 后自动稳妥`;
+      secEl.className = `px-3 py-1 rounded-full bg-black/50 border border-white/15 text-xs font-mono font-extrabold ${rem <= 8 ? 'text-rose-300' : 'text-amber-300'}`;
     }
+    const barEl = document.getElementById('ev-countdown-bar');
+    if (barEl) barEl.style.transform = `scaleX(${ratio})`;
   }
   if (!DOM.activeBuffsBar) return;
   const now = Date.now();
@@ -2275,8 +2317,10 @@ function renderWorldsTab(container) {
     if (!canSee) {
       if (shownMystery) return '';
       shownMystery = true;
+      const reqStage = ASCENSION_STAGES.find(s => s.tier === reqTier);
+      const stageKnown = !reqStage || reqTier <= 1 || curAscTier >= reqTier || state.maxRealmEver >= reqStage.toRealmIdx || state.realmIdx >= reqStage.fromRealmIdx;
       const hint = curAscTier < reqTier
-        ? (reqTier === 1 ? '需渡劫飞升「仙界」后显现' : reqTier === 2 ? '需证道飞升「至高」后显现' : '需破界「超脱诸天」后显现')
+        ? (reqTier === 1 ? '需渡劫飞升「仙界」后显现' : stageKnown ? `需完成「${reqStage.badge}飞升」后显现` : '需完成仙界之上的更高重飞升后显现')
         : `需突破至「${getRealmByIdx(w.reqRealm).name}」后显现`;
       return `
         <div class="rounded-2xl border border-dashed border-slate-700 bg-xian-950/85 p-5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[145px] opacity-80">
@@ -2313,7 +2357,7 @@ function renderWorldsTab(container) {
 
   container.innerHTML = `
     <div class="space-y-3">
-      <div class="text-xs text-slate-400">踏足全新界域需耗费海量灵石构筑跨界传送阵（开启后本世可自由往返，轮回后重置）；更高层界域需先完成「仙界 → 至高 → 超脱」飞升仪式方可显现。</div>
+      <div class="text-xs text-slate-400">踏足全新界域需耗费海量灵石构筑跨界传送阵（开启后本世可自由往返，轮回后重置）；更高层界域需先完成对应重数的飞升仪式方可显现（仙界之上尚有未知高阶界域）。</div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${cards}</div>
     </div>
   `;
@@ -2639,28 +2683,48 @@ function renderReincarnateTab(container) {
 
   container.innerHTML = `
     <div class="space-y-4">
-      <!-- 三重飞升总览卡片（仙界 / 至高 / 超脱） -->
+      <!-- 飞升大道总览卡片（仙界之后隐于混沌迷雾，待境界临近或曾达标后显化真容） -->
       <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-500/20 via-fuchsia-500/15 to-xian-900 border border-amber-400/50 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 class="text-base sm:text-lg font-black text-amber-200">⛩️ 三重飞升大道（仙界 → 至高 → 超脱）</h3>
-            <p class="text-xs text-slate-300 mt-0.5">
-              ${(() => {
-                const curT = state.ascensionTier || 0;
-                if (curT >= 3) return '👑 此世已完成全部三重飞升，永久享 5.0x 修为 / 5.5x 灵石 / 1.8x 仙玉 / +10% 暴击！';
-                const nxt = ASCENSION_STAGES[curT];
-                const fromR = getRealmByIdx(nxt.fromRealmIdx).name;
-                return `当前第 ${curT}/3 重。下一重「${nxt.btnLabel}」需达到「${fromR} · 大圆满」且修为蓄满，飞升必触发专属异象「${nxt.eventTitle}」！`;
-              })()}
-            </p>
-          </div>
-          <button id="btn-tab-ascend" ${ascendReady ? '' : 'disabled'} class="px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-amber-400 to-fuchsia-500 text-slate-950 disabled:bg-xian-950 disabled:from-xian-950 disabled:to-xian-950 disabled:text-slate-500 transition active:scale-95">
-            ${(state.ascensionTier || 0) >= 3 ? '👑 已超脱诸天' : (ascendReady ? `${getPendingAscensionStage().icon} ${getPendingAscensionStage().btnLabel}` : '⛩️ 尚未圆满')}
-          </button>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
-          ${ASCENSION_STAGES.map(st => {
-            const done = (state.ascensionTier || 0) >= st.tier;
+        ${(() => {
+          const curT = state.ascensionTier || 0;
+          const isStageRevealed = (st) => st.tier <= 1 || curT >= st.tier || state.maxRealmEver >= st.toRealmIdx || state.realmIdx >= st.fromRealmIdx;
+          const chainLabels = ASCENSION_STAGES.map(st => isStageRevealed(st) ? st.badge : '？？？');
+          const titleText = `⛩️ 飞升大道（${chainLabels.join(' → ')}）`;
+          let subText = '';
+          if (curT >= 3) {
+            subText = '👑 此世已完成全部三重飞升，永久享 5.0x 修为 / 5.5x 灵石 / 1.8x 仙玉 / +10% 暴击！';
+          } else {
+            const nxt = ASCENSION_STAGES[curT];
+            if (isStageRevealed(nxt)) {
+              const fromR = getRealmByIdx(nxt.fromRealmIdx).name;
+              const moreHint = curT === 0 ? ' 仙界之上，尚有更高重飞升隐于混沌迷雾之中……' : '';
+              subText = `当前第 ${curT}/3 重。下一重「${nxt.btnLabel}」需达到「${fromR} · 大圆满」且修为蓄满，飞升必触发专属异象「${nxt.eventTitle}」！${moreHint}`;
+            } else {
+              subText = `✅ 已完成第 ${curT} 重飞升！前路远未止步——继续修炼至当前大界绝巅，便可窥见第 ${curT + 1} 重未知飞升天机！`;
+            }
+          }
+          const btnText = curT >= 3
+            ? '👑 已超脱诸天'
+            : (ascendReady ? `${getPendingAscensionStage().icon} ${getPendingAscensionStage().btnLabel}` : '⛩️ 尚未圆满');
+
+          const stageCardsHtml = ASCENSION_STAGES.map(st => {
+            const done = curT >= st.tier;
+            const revealed = isStageRevealed(st);
+            if (!revealed) {
+              const mysteryHint = st.tier === 2
+                ? '仙界之上仍有无上大道，待踏足仙界绝巅时显化…'
+                : '诸天尽头尚存终极彼岸，天机深隐不可窥探…';
+              return `
+                <div class="p-2.5 rounded-xl border border-dashed border-slate-700/90 bg-xian-950/85 space-y-1 opacity-85">
+                  <div class="flex items-center justify-between">
+                    <span class="font-black text-slate-300">🌫️ 第${st.tier}重 · ？？？</span>
+                    <span class="text-[10px] font-bold text-slate-500">🔒 天机未显</span>
+                  </div>
+                  <div class="text-[10px] text-slate-400 leading-snug">${mysteryHint}</div>
+                  <div class="text-[10px] font-mono text-fuchsia-300/70">？？？修为 / ？？？灵石</div>
+                </div>
+              `;
+            }
             return `
               <div class="p-2.5 rounded-xl border ${done ? 'bg-emerald-500/15 border-emerald-400/50' : 'bg-xian-950/75 border-slate-800'} space-y-1">
                 <div class="flex items-center justify-between">
@@ -2671,8 +2735,21 @@ function renderReincarnateTab(container) {
                 <div class="text-[10px] font-mono text-teal-300">${st.qiMult}x修为 / ${st.stoneMult}x灵石${st.jadeMult > 1 ? ` / ${st.jadeMult}x仙玉` : ''}</div>
               </div>
             `;
-          }).join('')}
-        </div>
+          }).join('');
+
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base sm:text-lg font-black text-amber-200">${titleText}</h3>
+                <p class="text-xs text-slate-300 mt-0.5">${subText}</p>
+              </div>
+              <button id="btn-tab-ascend" ${ascendReady ? '' : 'disabled'} class="px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-amber-400 to-fuchsia-500 text-slate-950 disabled:bg-xian-950 disabled:from-xian-950 disabled:to-xian-950 disabled:text-slate-500 transition active:scale-95">
+                ${btnText}
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">${stageCardsHtml}</div>
+          `;
+        })()}
       </div>
 
       <!-- 重生轮回卡片 -->
