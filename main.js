@@ -4,9 +4,21 @@
 window.getGameState = () => state;
 window.applyCloudState = (parsed) => {
   mergeState(parsed);
+  if (typeof activeRandomEvent !== 'undefined') activeRandomEvent = null;
   try { localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(state)); } catch (_) {}
   hudDirty = true;
   flushHUD();
+  if (typeof renderRandomEventBanner === 'function') renderRandomEventBanner();
+  renderActiveTab();
+};
+window.resetToFreshAccount = (displayName = '') => {
+  state = defaultState();
+  if (displayName) state.displayName = String(displayName).slice(0, 18);
+  if (typeof activeRandomEvent !== 'undefined') activeRandomEvent = null;
+  try { localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(state)); } catch (_) {}
+  hudDirty = true;
+  flushHUD();
+  if (typeof renderRandomEventBanner === 'function') renderRandomEventBanner();
   renderActiveTab();
 };
 

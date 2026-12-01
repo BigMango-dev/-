@@ -23,7 +23,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
   <!-- 全屏仙气氛围层（仙界后展现流云、金辉灵点与星芒） -->
@@ -387,10 +387,13 @@
       <div class="space-y-2">
         <button id="btn-modal-google" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-[0.98]">
           <span>🔵</span>
-          <span>Google 账号一键云端同步</span>
+          <span id="btn-modal-google-text">Google 账号一键云端同步</span>
         </button>
         <button id="btn-modal-signout" class="hidden w-full py-2.5 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs transition active:scale-[0.98]">
-          退出 Google 账号（切换为散修游客）
+          退出 Google 账号（开启全新散修游客号）
+        </button>
+        <button id="btn-modal-new-guest" class="w-full py-2 px-4 rounded-xl bg-xian-850 hover:bg-xian-800 border border-slate-700 text-slate-300 font-bold text-xs transition active:scale-[0.98]">
+          🆕 开启全新游客小号（独立新 UID）
         </button>
       </div>
 
@@ -428,12 +431,12 @@
   </div>
 
   <!-- 核心模块化脚本 -->
-  <script defer src="data.js?v=21"></script>
-  <script defer src="state.js?v=21"></script>
-  <script defer src="engine.js?v=21"></script>
-  <script defer src="ui.js?v=21"></script>
-  <script defer src="main.js?v=21"></script>
+  <script defer src="data.js?v=22"></script>
+  <script defer src="state.js?v=22"></script>
+  <script defer src="engine.js?v=22"></script>
+  <script defer src="ui.js?v=22"></script>
+  <script defer src="main.js?v=22"></script>
   <!-- Firebase 游客/Google 单弹窗登录 + 独立修仙云存档与诸天金榜 -->
-  <script type="module" src="firebase.js?v=21"></script>
+  <script type="module" src="firebase.js?v=22"></script>
 </body>
 </html>

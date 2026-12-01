@@ -64,8 +64,9 @@ function updateAccountModalUI() {
   const av = document.getElementById('account-avatar');
   const typeEl = document.getElementById('modal-account-type');
   const uidEl = document.getElementById('modal-user-id');
-  const gBtn = document.getElementById('btn-modal-google');
+  const gBtnText = document.getElementById('btn-modal-google-text');
   const outBtn = document.getElementById('btn-modal-signout');
+  const newGuestBtn = document.getElementById('btn-modal-new-guest');
 
   if (lbl) lbl.textContent = label;
   if (av) av.textContent = isGoogle ? '⭐' : '👤';
@@ -75,8 +76,9 @@ function updateAccountModalUI() {
       : (cloudReady ? '散修游客 (云端已连)' : '散修游客 (本地玉简)');
   }
   if (uidEl) uidEl.textContent = currentUser ? currentUser.uid : 'local-cultivator';
-  if (gBtn) gBtn.classList.toggle('hidden', isGoogle);
+  if (gBtnText) gBtnText.textContent = isGoogle ? '🔄 切换其他 Google 账号' : 'Google 账号一键云端同步';
   if (outBtn) outBtn.classList.toggle('hidden', !isGoogle);
+  if (newGuestBtn) newGuestBtn.classList.toggle('hidden', isGoogle);
 }
 
 function showAuthError(msg) {
@@ -147,7 +149,8 @@ async function saveToCloud(showFeedback = false) {
   }
 }
 
-async function loadFromCloud(user, force = false) {
+async function loadFromCloud(user, force = false, resetMode = 'inherit') {
+  // resetMode: 'inherit' | 'fresh' | 'ask'
   if (!db || !user) return;
   if (!force && loadedUid === user.uid && cloudReady) {
     updateAccountModalUI();
@@ -163,9 +166,22 @@ async function loadFromCloud(user, force = false) {
       cloudReady = true;
       setSyncStatus('云端已同步', 'bg-emerald-400');
     } else {
-      const s = window.getGameState ? window.getGameState() : null;
-      if (s && user.displayName && (!s.displayName || s.displayName === '青云散修')) {
-        s.displayName = user.displayName.slice(0, 18);
+      let shouldReset = (resetMode === 'fresh');
+      if (resetMode === 'ask') {
+        const curS = window.getGameState ? window.getGameState() : null;
+        if (curS && (curS.totalTicks > 0 || curS.prestige > 0 || curS.realmIdx > 0)) {
+          const keepOld = confirm('该 Google 账号尚无云端修仙存档。\n\n点击【确定】：将当前游客进度绑定到该账号\n点击【取消】：直接开启全新炼气初期新号');
+          shouldReset = !keepOld;
+        }
+      }
+      if (shouldReset && window.resetToFreshAccount) {
+        const freshName = (!user.isAnonymous && user.displayName) ? user.displayName.slice(0, 18) : '青云散修';
+        window.resetToFreshAccount(freshName);
+      } else {
+        const s = window.getGameState ? window.getGameState() : null;
+        if (s && user.displayName && (!s.displayName || s.displayName === '青云散修')) {
+          s.displayName = user.displayName.slice(0, 18);
+        }
       }
       cloudReady = true;
       await saveToCloud(false);
@@ -185,19 +201,27 @@ async function handleGoogleSignIn() {
   clearAuthError();
   if (!auth) { showAuthError('Firebase 未能初始化，请检查网络。'); return; }
   authInProgress = true;
+  const wasGoogle = Boolean(currentUser && !currentUser.isAnonymous);
+  const oldUid = currentUser ? currentUser.uid : null;
+  if (currentUser && cloudReady) {
+    try { await saveToCloud(false); } catch (_) {}
+  }
   cloudReady = false;
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   try {
     const res = await signInWithPopup(auth, provider);
     currentUser = res.user;
-    await loadFromCloud(currentUser, true);
+    const isDiffAccount = currentUser.uid !== oldUid;
+    // 若是从已登录的 Google 号切换到全新 Google 号，强制开启新号绝不串档；若是游客首次绑定新号，询问是否继承
+    const mode = !isDiffAccount ? 'inherit' : (wasGoogle ? 'fresh' : 'ask');
+    await loadFromCloud(currentUser, true, mode);
     if (window.showToast) window.showToast(`✅ 已登录 Google 账号：${currentUser.email || '道友'}`, 'emerald');
   } catch (err) {
     if (err.code === 'auth/popup-blocked') {
       try { await signInWithRedirect(auth, provider); return; } catch (_) {}
     }
-    showAuthError(`Google 登录未完成 (${err.code || '已取消'})，本地玉简安全无恙。`);
+    showAuthError(`Google 登录未完成 (${err.code || '已取消'})，原账号进度安全无恙。`);
     if (currentUser) cloudReady = true;
   } finally {
     authInProgress = false;
@@ -206,19 +230,33 @@ async function handleGoogleSignIn() {
 }
 
 async function handleSignOutToGuest() {
+  if (authInProgress) return;
   clearAuthError();
   if (!auth) return;
+  authInProgress = true;
   try {
+    if (currentUser && cloudReady) {
+      try { await saveToCloud(false); } catch (_) {}
+    }
     cloudReady = false;
     loadedUid = null;
     await signOut(auth);
     const res = await signInAnonymously(auth);
     currentUser = res.user;
-    if (window.showToast) window.showToast('👤 已切换为散修游客模式。', 'cyan');
-    await loadFromCloud(currentUser, true);
+    await loadFromCloud(currentUser, true, 'fresh');
+    if (window.showToast) window.showToast('🆕 已安全退出原号，并开启全新散修游客号！', 'cyan');
   } catch (err) {
     showAuthError(`切换失败 (${err.code || 'error'})，请刷新页面重试。`);
+  } finally {
+    authInProgress = false;
+    updateAccountModalUI();
   }
+}
+
+async function handleNewGuestAccount() {
+  if (authInProgress) return;
+  if (!confirm('确定开启一个全新独立的散修游客小号吗？\n（当前游客进度如未绑定 Google，建议先导出 JSON 备份）')) return;
+  await handleSignOutToGuest();
 }
 
 window.CloudSync = {
@@ -233,6 +271,7 @@ window.CloudSync = {
 async function initFirebaseCloud() {
   document.getElementById('btn-modal-google')?.addEventListener('click', handleGoogleSignIn);
   document.getElementById('btn-modal-signout')?.addEventListener('click', handleSignOutToGuest);
+  document.getElementById('btn-modal-new-guest')?.addEventListener('click', handleNewGuestAccount);
   try {
     const app = initializeApp(firebaseConfig);
     try { getAnalytics(app); } catch (_) {}
