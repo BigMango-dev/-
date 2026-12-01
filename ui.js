@@ -1782,13 +1782,16 @@ function renderArtsTab(container) {
     `;
   }
 
-  // 境界专属双功法（每大境拆为吐纳篇与炼体篇，满级旧功法可一键隐藏）
+  // 境界专属三功法（灵修、炼体、提速身法；突破至下一大境后旧境身法自动隐藏）
+  const activeSpeedRealmIdx = Math.min(REALMS.length - 1, Math.max(0, state.realmIdx || 0));
   const unlockedRealms = REALMS.slice(0, Math.min(REALMS.length, state.realmIdx + 1)).reverse();
   const flatArtEntries = [];
   unlockedRealms.forEach(r => {
     const rShort = r.name.length > 12 ? '创世大天尊境' : r.name;
     (r.arts || []).forEach(a => {
       const lv = state.arts[a.id] || 0;
+      const isSpeed = (a.cdCutPerLv || 0) > 0;
+      if (isSpeed && r.idx !== activeSpeedRealmIdx) return;
       if (state.hideMaxedArts && lv >= a.maxLv) return;
       flatArtEntries.push({ r, rShort, a, lv });
     });
@@ -1801,11 +1804,9 @@ function renderArtsTab(container) {
     const maxCut = (a.cdCutPerLv || 0) * (a.maxLv || 10);
     const curCut = Math.min(2.50, lv * (a.cdCutPerLv || 0));
     const descHtml = isSpeed
-      ? (isCurrent
-          ? `每级缩减本境吐纳调息 <strong class="text-cyan-300">-${a.cdCutPerLv.toFixed(2)}s</strong>（当前已减 -${curCut.toFixed(2)}s / 最高 -${maxCut.toFixed(2)}s，破大境重置）。`
-          : `旧境提速身法（仅在「${rShort}」生效，突破大境界后已由新境身法接替）。`)
+      ? `每级缩减本境吐纳调息 <strong class="text-cyan-300">-${a.cdCutPerLv.toFixed(2)}s</strong>（当前已减 -${curCut.toFixed(2)}s / 最高 -${maxCut.toFixed(2)}s，破大境后自动隐藏并由新境身法接替）。`
       : `每级基础 +${fmt(a.qiAdd)} 修为，+${fmt(a.stoneAdd)} 灵石。`;
-    const borderCls = isCurrent
+    const borderCls = (isCurrent || isSpeed)
       ? (isSpeed ? 'border-cyan-400/65 shadow' : 'border-teal-400/55 shadow')
       : 'border-slate-800';
     return `
