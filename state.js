@@ -684,29 +684,17 @@ function getJadeMultiplier() {
 }
 
 function getKarmaOnReincarnate(includePreview = false) {
-  if (state.realmIdx < 4) return 0; // 化神期起开始累积本世道果
+  if (state.realmIdx < 4) return 0;
   const reqR = getReincarnateReqRealm(state.prestige);
   if (!includePreview && state.realmIdx < reqR) return 0;
-
-  // 方案二：从化神期(4)起，沿途每突破一个大境界皆把该境基础道果累加进本世池中，达标重生时一次性领走
-  const curTier = state.ascensionTier || 0;
-  let baseSum = 0;
-  const startR = Math.max(4, state.realmIdx - 60); // 防止无尽升阶循环过长
-  for (let r = startR; r <= state.realmIdx; r++) {
-    const rAscMult = (r >= 21 && curTier >= 3) ? 2.60
-      : (r >= 17 && curTier >= 2) ? 1.90
-      : (r >= 9 && curTier >= 1) ? 1.45
-      : 1.0;
-    const subM = (r === state.realmIdx) ? (1 + state.subIdx * 0.20) : 1.0;
-    const stepRaw = 4 * Math.pow(1.52, r - 4) * subM * rAscMult;
-    const stepVal = Math.floor(Math.min(1e278, Number.isFinite(stepRaw) ? stepRaw : 1e278));
-    baseSum = Math.min(1e280, baseSum + stepVal);
-  }
-
   const pb = getPhysiqueBonuses();
   const relB = getRelicBonuses();
+  const ascMult = getCurrentAscensionStats().karmaMult;
+  const subMult = 1 + state.subIdx * 0.20;
+  const rawBase = 4 * Math.pow(1.52, Math.max(0, state.realmIdx - 4)) * subMult * ascMult;
+  const base = Math.floor(Math.min(1e280, Number.isFinite(rawBase) ? rawBase : 1e280));
   const perkKarmaMult = 1 + (state.karmaPerks.k_karma || 0) * 0.12;
-  const total = baseSum * (1 + pb.karma + relB.karmaAdd) * pb.karmaMult * perkKarmaMult;
+  const total = base * (1 + pb.karma + relB.karmaAdd) * pb.karmaMult * perkKarmaMult;
   return Math.max(1, Math.floor(Math.min(1e300, Number.isFinite(total) ? total : 1e300)));
 }
 

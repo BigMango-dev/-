@@ -2947,13 +2947,13 @@ function renderReincarnateTab(container) {
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="text-base sm:text-lg font-black text-fuchsia-200">🔄 重生轮回（开启第 ${state.prestige + 1} 世）</h3>
-            <p class="text-xs text-slate-300 mt-0.5">化神期起沿途每破一境皆会累加道果，本世达到「<strong class="text-amber-300">${reqReincName}</strong>」即可一次性领走！当前已享永久 <strong class="text-teal-300">+${state.prestige * 20}% 修为</strong> 与 <strong class="text-amber-300">+${state.prestige * 25}% 灵石</strong>。</p>
+            <p class="text-xs text-slate-300 mt-0.5">本世需达到「<strong class="text-amber-300">${reqReincName}</strong>」方可轮回（门槛随世数递增，化神期起可预览当前境界道果）。当前已享永久 <strong class="text-teal-300">+${state.prestige * 20}% 修为</strong> 与 <strong class="text-amber-300">+${state.prestige * 25}% 灵石</strong>。</p>
           </div>
           <button id="btn-tab-reincarnate" ${canReinc ? '' : 'disabled'} class="px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-white disabled:bg-xian-950 disabled:from-xian-950 disabled:to-xian-950 disabled:text-slate-400 transition active:scale-95">
             ${canReinc
               ? `🔄 轮回转世 (+${fmt(gain)} 道果)`
               : (previewGain > 0
-                  ? `🔒 已攒 +${fmt(previewGain)} 道果（需达${reqReincName}）`
+                  ? `🔒 当前境界可获 +${fmt(previewGain)} 道果（需达${reqReincName}）`
                   : `🔒 需达${reqReincName}方可轮回`)}
           </button>
         </div>

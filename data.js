@@ -102,7 +102,7 @@ const PHYSIQUES = [
   {
     id: 'ph_eternal', name: '永恒仙体', icon: '🌟', tierTag: '至高仙体 · 阶一',
     isSupreme: true, reqPrestige: 10,
-    fixedKarma: 30000, baseKarma: 55, baseJade: 850,
+    fixedKarma: 100000, baseKarma: 55, baseJade: 2500,
     stoneBonus: 60.00, jadeBonus: 45.00, karmaBonus: 2.50, qiBonus: 35.00,
     realmGrowth: 1.25,
     qiMultBase: 6.0, qiMultGrowth: 1.24,
@@ -118,7 +118,7 @@ const PHYSIQUES = [
   {
     id: 'ph_chaos', name: '混沌神体', icon: '🌌', tierTag: '太初神体 · 阶二',
     isSupreme: true, reqPrestige: 20,
-    fixedKarma: 380000, baseKarma: 85, baseJade: 1250,
+    fixedKarma: 2000000, baseKarma: 85, baseJade: 6000,
     stoneBonus: 180.00, jadeBonus: 110.00, karmaBonus: 4.50, qiBonus: 100.00,
     realmGrowth: 1.30,
     qiMultBase: 12.0, qiMultGrowth: 1.30,
@@ -135,7 +135,7 @@ const PHYSIQUES = [
   {
     id: 'ph_hongmeng', name: '鸿蒙至尊体', icon: '👑', tierTag: '万界第一 · 终极',
     isSupreme: true, reqPrestige: 30,
-    fixedKarma: 6000000, baseKarma: 140, baseJade: 2000,
+    fixedKarma: 35000000, baseKarma: 140, baseJade: 15000,
     stoneBonus: 500.00, jadeBonus: 260.00, karmaBonus: 8.00, qiBonus: 300.00,
     realmGrowth: 1.36,
     qiMultBase: 28.0, qiMultGrowth: 1.36,
