@@ -246,23 +246,23 @@ function getReincarnateReqRealm(prestige = state.prestige) {
 function getQiRealmDifficultyMult(r) {
   if (r <= 3)  return 0.35 * Math.pow(1.55, r);      // 炼气~元婴：前期平滑但每破大境均有明显跃升
   if (r <= 8)  return 2.20 * Math.pow(1.90, r - 4);  // 化神~渡劫：每破大境修为门槛大幅拔高
-  if (r <= 16) return 28.0 * Math.pow(1.62, r - 9);  // 仙界：平滑曲线，配合圣体与神通可稳步突破
-  if (r <= 20) return 5500.0 * Math.pow(2.35, r - 17);
-  return 4.5e5 * Math.pow(3.20, Math.min(45, r - 21));
+  if (r <= 16) return 65.0 * Math.pow(2.15, r - 9);  // 仙界：境境如天堑
+  if (r <= 20) return 55000.0 * Math.pow(2.85, r - 17);
+  return 6.0e6 * Math.pow(3.80, Math.min(45, r - 21));
 }
 
-// 当前小境界所需修为：前期轻快，仙界平稳递进，至高/超脱更具挑战
+// 当前小境界所需修为：前期轻快，仙界/至高/超脱呈断崖式跃升以消化高阶乘区
 function getQiRequired(realmIdx = state.realmIdx, subIdx = state.subIdx) {
   const r = getRealmByIdx(realmIdx);
   let subScales = [1.0, 2.5, 5.5, 12.0];   // 人界后期（化神~渡劫）
   if (realmIdx <= 3) {
     subScales = [1.0, 2.0, 4.0, 8.0];      // 人界前期（炼气~元婴）：小境跨度放缓
   } else if (realmIdx >= 21) {
-    subScales = [1.0, 6.0, 30.0, 120.0];   // 超脱/终极绝壁
+    subScales = [1.0, 8.0, 45.0, 200.0];   // 超脱/终极绝壁
   } else if (realmIdx >= 17) {
-    subScales = [1.0, 4.2, 16.0, 50.0];    // 至高天堑
+    subScales = [1.0, 5.5, 22.0, 80.0];    // 至高天堑
   } else if (realmIdx >= 9) {
-    subScales = [1.0, 2.6, 6.2, 13.5];     // 仙界平滑跨度
+    subScales = [1.0, 3.2, 8.5, 20.0];     // 仙界断崖
   }
   const subScale = subScales[subIdx] || subScales[3];
   const diffMult = getQiRealmDifficultyMult(realmIdx);
