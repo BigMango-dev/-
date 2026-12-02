@@ -720,8 +720,8 @@ function getThunderArrayCost(targetRealmIdx = state.realmIdx + 1) {
   const peak = Math.max(0, state.stones, state.peakStones || 0);
   const floorCost = Math.max(5000, Math.round(getBaseTickStone() * 50));
   const pctCost = Math.floor(peak * ratio);
-  // 避雷阵消耗减免 80%（仅需原消耗的 20%）
-  return Math.max(1000, Math.round(Math.max(floorCost, pctCost) * 0.20));
+  // 原价计费（200%~500% 峰值灵石，仅渡劫失败时扣费，成功不收费）
+  return Math.max(5000, Math.max(floorCost, pctCost));
 }
 
 // 狂点抗劫 QTE 参数（随目标大境界提升逐步衰减；大后期含连败叠加最高封顶 10.0%！）

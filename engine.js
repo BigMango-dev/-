@@ -461,7 +461,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
     const chance = Math.min(1.0, baseChance + bonusChance);
     const bonusTag = bonusChance > 0 ? `（含狂点抗劫 +${(bonusChance * 100).toFixed(1)}%）` : '';
 
-    // ⚡ 渡劫避雷阵判定（仅大境界雷劫生效；负债状态下禁止开启，允许透支倒欠灵石！）
+    // ⚡ 渡劫避雷阵判定（仅大境界雷劫生效；负债状态下禁止开启；成功不收费，仅失败时原价扣费并允许倒欠！）
     let usedArray = false;
     let arrayCost = 0;
     let arrayRatioPct = 0;
@@ -469,11 +469,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
       if (state.stones >= 0) {
         arrayRatioPct = Math.round(getThunderArrayRatio(targetRealmIdx) * 100);
         arrayCost = getThunderArrayCost(targetRealmIdx);
-        state.stones -= arrayCost; // 允许倒欠灵石！
         usedArray = true;
-        if (state.stones < 0) {
-          state.useThunderArray = false;
-        }
       } else {
         state.useThunderArray = false;
         if (!silent) showToast('⚠️ 当前处于灵石负债状态，避雷阵无法启动！', 'rose');
@@ -482,8 +478,14 @@ function attemptBreakthrough(isAuto = false, silent = false) {
 
     // 破境 / 渡雷劫失败判定
     if (Math.random() >= chance) {
+      if (usedArray) {
+        state.stones -= arrayCost; // 仅失败扣费，允许倒欠灵石！
+        if (state.stones < 0) {
+          state.useThunderArray = false;
+        }
+      }
       const baseLossRatio = getBreakthroughFailLossRatio();
-      const lossRatio = usedArray ? (baseLossRatio * 0.5) : baseLossRatio;
+      const lossRatio = usedArray ? (baseLossRatio * 0.2) : baseLossRatio;
       const lostQi = Math.floor(req * lossRatio);
       state.qi = Math.max(0, state.qi - lostQi);
 
@@ -507,7 +509,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
                 : `心魔扰动，冲击小境界受阻！（连续失败 ${streakNow}/3 次，满 3 次将自动获得感悟概率加成，无需狂点！）`)
             : '大道无情，境界壁垒坚如磐石！唯有觉醒「🧬 逆天体质」方可提升破境成功率！');
       const failRewards = [
-        `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})${usedArray ? ' [避雷阵减半]' : ''}`,
+        `修为损耗 -${(lossRatio * 100).toFixed(1).replace(/\.0$/, '')}% (-${fmt(lostQi)})${usedArray ? ' [避雷阵减损80%]' : ''}`,
         ...(usedArray ? [`⚡ 避雷阵耗 -${fmt(arrayCost)} 灵石 (${arrayRatioPct}%)`] : []),
         `本次破境率：${(chance * 100).toFixed(1)}%${bonusTag}`,
         ...(isThunderTrib || !isNextMajor ? [`连续失败：${streakNow}/3`] : [])
@@ -598,7 +600,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
         `寿元：${r.lifespan}`
       ];
       if (usedArray) {
-        rewards.unshift(`⚡ 避雷阵耗 -${fmt(arrayCost)} 灵石 (额外+20%修为)`);
+        rewards.unshift(`⚡ 避雷阵护道免单 (额外+20%修为)`);
       }
       if (isThunderTrib) {
         rewards.unshift(`🌩️ 渡过「${tribName}」赠 +${(tribBonusPct * 100).toFixed(1)}% 修为`);
@@ -732,11 +734,7 @@ function attemptAscension(isAuto = false, silent = false) {
       if (state.stones >= 0) {
         arrayRatioPct = Math.round(getThunderArrayRatio(stage.toRealmIdx) * 100);
         arrayCost = getThunderArrayCost(stage.toRealmIdx);
-        state.stones -= arrayCost; // 允许倒欠灵石！
         usedArray = true;
-        if (state.stones < 0) {
-          state.useThunderArray = false;
-        }
       } else {
         state.useThunderArray = false;
         if (!silent) showToast('⚠️ 当前处于灵石负债状态，避雷阵无法启动！', 'rose');
@@ -744,8 +742,14 @@ function attemptAscension(isAuto = false, silent = false) {
     }
 
     if (Math.random() >= chance) {
+      if (usedArray) {
+        state.stones -= arrayCost; // 仅失败扣费，允许倒欠灵石！
+        if (state.stones < 0) {
+          state.useThunderArray = false;
+        }
+      }
       const baseLossRatio = getBreakthroughFailLossRatio();
-      const lossRatio = usedArray ? (baseLossRatio * 0.5) : baseLossRatio;
+      const lossRatio = usedArray ? (baseLossRatio * 0.2) : baseLossRatio;
       const lostQi = Math.floor(req * lossRatio);
       state.qi = Math.max(0, state.qi - lostQi);
       state.tribFailStreak = (state.tribFailStreak || 0) + 1;
@@ -756,7 +760,7 @@ function attemptAscension(isAuto = false, silent = false) {
         ? `🔥 已连续 ${streakNow} 次飞升渡劫失败！下次蓄满修为将弹出 10 秒狂点抗劫（当前最高 +${(nextQteCfg.maxBonus * 100).toFixed(1)}% / 本境封顶 +${(nextQteCfg.hardCap * 100).toFixed(1)}%，自动突破时若不按则默默关闭）！`
         : `天地法则威压无情，未能冲破界域壁垒！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`;
       const failRewards = [
-        `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})${usedArray ? ' [避雷阵减半]' : ''}`,
+        `修为损耗 -${(lossRatio * 100).toFixed(1).replace(/\.0$/, '')}% (-${fmt(lostQi)})${usedArray ? ' [避雷阵减损80%]' : ''}`,
         ...(usedArray ? [`⚡ 避雷阵耗 -${fmt(arrayCost)} 灵石 (${arrayRatioPct}%)`] : []),
         `本次渡劫率：${(chance * 100).toFixed(1)}%${bonusTag}`,
         `连续失败：${streakNow}/3`
@@ -821,7 +825,7 @@ function attemptAscension(isAuto = false, silent = false) {
       playBreakthroughSound('ascend');
       const rewards = [
         `✨ 特别事件：${stage.eventTitle}`,
-        ...(usedArray ? [`⚡ 避雷阵耗 -${fmt(arrayCost)} 灵石 (额外+20%修为)`] : []),
+        ...(usedArray ? [`⚡ 避雷阵护道免单 (额外+20%修为)`] : []),
         `🌩️ 渡劫淬体 +${(tribBonusPct * 100).toFixed(1)}% 新境修为`,
         `+${fmt(jadeReward)} 💎 仙玉`,
         `+${stage.chestReward} 🎁 机缘秘宝`,
