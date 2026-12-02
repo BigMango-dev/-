@@ -3608,6 +3608,8 @@ function showThunderTribulationPopout({ tribName, baseChance, targetRealmIdx = n
   const mashBtn = document.getElementById('btn-trib-mash');
   const mashLbl = document.getElementById('btn-trib-mash-label');
   const strikeNowBtn = document.getElementById('btn-trib-strike-now');
+  const skipBtn = document.getElementById('btn-trib-skip');
+  const skipAllBtn = document.getElementById('btn-trib-skip-all');
   const resultPanel = document.getElementById('trib-result-panel');
   const resultRealm = document.getElementById('trib-result-realm');
   const resultRewards = document.getElementById('trib-result-rewards');
@@ -3626,6 +3628,8 @@ function showThunderTribulationPopout({ tribName, baseChance, targetRealmIdx = n
   if (tapFx) tapFx.innerHTML = '';
 
   // 复位面板状态
+  if (skipBtn) skipBtn.classList.remove('hidden');
+  if (skipAllBtn) skipAllBtn.classList.add('hidden');
   resultPanel.classList.add('hidden');
   resultRealm.classList.add('hidden');
   ratePanel.classList.remove('hidden');
@@ -3691,8 +3695,9 @@ function showThunderTribulationPopout({ tribName, baseChance, targetRealmIdx = n
     }
   }
 
-  function showFinalResult(res) {
+  function showFinalResult(res, skipLock = false) {
     const ok = Boolean(res && res.success);
+    if (skipBtn) skipBtn.classList.add('hidden');
     qteBox.classList.add('hidden');
     resultPanel.classList.remove('hidden');
 
@@ -3740,16 +3745,36 @@ function showThunderTribulationPopout({ tribName, baseChance, targetRealmIdx = n
       `<span class="px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-black/55 border ${ok ? 'border-amber-300/60 text-amber-200' : 'border-rose-400/60 text-rose-200'}">${r}</span>`
     ).join('');
 
-    // 专属关闭按钮：0.75秒防误触保护，且仅能点击此按钮关闭！若队列中有下一场天劫，点击后直接连播下一场 CG！
+    // 专属关闭按钮：跳过结算时立即解锁，正常结算仅 0.25 秒防误触；队列中有待播天劫时提供一键跳过全部退出按钮
     currentTribCloseState = { unlocked: false, ok };
-    closeBtn.disabled = true;
-    closeBtn.textContent = '请查看渡劫结果...';
     clearTimeout(closeUnlockTimer);
-    closeUnlockTimer = setTimeout(() => {
+    if (skipLock) {
       closeBtn.disabled = false;
       currentTribCloseState = { unlocked: true, ok };
       refreshTribCloseBtnLabel();
-    }, 750);
+    } else {
+      closeBtn.disabled = true;
+      closeBtn.textContent = '请查看渡劫结果...';
+      closeUnlockTimer = setTimeout(() => {
+        closeBtn.disabled = false;
+        currentTribCloseState = { unlocked: true, ok };
+        refreshTribCloseBtnLabel();
+      }, 250);
+    }
+
+    if (skipAllBtn) {
+      if (tribulationCgQueue.length > 0) {
+        skipAllBtn.textContent = `⏭️ 跳过全部待播天劫并直接退出 (剩余 ${tribulationCgQueue.length} 场)`;
+        skipAllBtn.classList.remove('hidden');
+        skipAllBtn.onclick = () => {
+          if (closed) return;
+          tribulationCgQueue.length = 0;
+          closeTribModalCleanly();
+        };
+      } else {
+        skipAllBtn.classList.add('hidden');
+      }
+    }
 
     closeBtn.onclick = () => {
       if (closeBtn.disabled || closed) return;
@@ -3777,11 +3802,12 @@ function showThunderTribulationPopout({ tribName, baseChance, targetRealmIdx = n
     }
   }
 
-  function triggerResolve(bonusChance, silentAutoClose = false) {
+  function triggerResolve(bonusChance, silentAutoClose = false, skipLock = false) {
     if (resolved) return;
     resolved = true;
     tribQteActive = false;
     tribMashHandler = null;
+    if (skipBtn) skipBtn.classList.add('hidden');
     if (qteStrikeTimer) {
       clearInterval(qteStrikeTimer);
       qteStrikeTimer = null;
@@ -3793,7 +3819,7 @@ function showThunderTribulationPopout({ tribName, baseChance, targetRealmIdx = n
       closeTribModalCleanly();
       return;
     }
-    showFinalResult(res);
+    showFinalResult(res, skipLock);
   }
 
   // 主 Canvas 渲染与流程驱动循环
@@ -3812,6 +3838,14 @@ function showThunderTribulationPopout({ tribName, baseChance, targetRealmIdx = n
     qteBox.classList.add('hidden');
     totalEl.textContent = `${(baseChance * 100).toFixed(1)}%`;
     barEl.style.transform = 'scaleX(0)';
+
+    if (skipBtn) {
+      skipBtn.onclick = () => {
+        if (resolved || closed) return;
+        fireThunderSalvo(3, ['#fde047', '#c084fc', '#ffffff']);
+        triggerResolve(0, false, true);
+      };
+    }
 
     const durationMs = 4500;
     let wave = 0;
@@ -3922,10 +3956,18 @@ function showThunderTribulationPopout({ tribName, baseChance, targetRealmIdx = n
 
     tribMashHandler = handleMash;
     mashBtn.onclick = handleMash;
+    if (skipBtn) {
+      skipBtn.onclick = () => {
+        if (resolved || closed) return;
+        const bonus = Math.min(MAX_BONUS, mashCount * PER_TAP);
+        fireThunderSalvo(3, ['#fde047', '#34d399', '#c084fc']);
+        triggerResolve(bonus, false, true);
+      };
+    }
     strikeNowBtn.onclick = () => {
       const bonus = Math.min(MAX_BONUS, mashCount * PER_TAP);
       fireThunderSalvo(3, ['#fde047', '#34d399', '#c084fc']);
-      triggerResolve(bonus);
+      triggerResolve(bonus, false, true);
     };
 
     fireThunderSalvo(2, ['#c084fc', '#fde047', '#38bdf8']);
