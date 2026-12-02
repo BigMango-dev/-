@@ -3126,7 +3126,8 @@ function playNextQueuedTribulationCG() {
   if (!nextItem) return;
   showThunderTribulationPopout({
     ...nextItem,
-    isAutoCg: true
+    isAutoCg: !nextItem.isAutoQte,
+    isAutoQte: Boolean(nextItem.isAutoQte)
   });
 }
 
@@ -3370,7 +3371,7 @@ function createLightningEngine(canvas) {
   };
 }
 
-function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, onResolve = null, preResolvedResult = null, beforeRealmIdx = null, beforeSubIdx = null, afterRealmIdx = null, afterSubIdx = null, isAutoCg = false }) {
+function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, onResolve = null, preResolvedResult = null, beforeRealmIdx = null, beforeSubIdx = null, afterRealmIdx = null, afterSubIdx = null, isAutoCg = false, isAutoQte = false }) {
   const overlay = document.getElementById('tribulation-overlay');
   if (!overlay) {
     if (typeof onResolve === 'function') onResolve(0);
@@ -3378,7 +3379,7 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
   }
 
   const streak = state.tribFailStreak || 0;
-  const isQte = !isAutoCg && streak >= 3;
+  const isQte = isAutoQte || (!isAutoCg && streak >= 3);
   const badge = document.getElementById('trib-badge');
   const timerPill = document.getElementById('trib-timer-pill');
   const waveEl = document.getElementById('trib-wave-label');
@@ -3541,26 +3542,31 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
 
     closeBtn.onclick = () => {
       if (closeBtn.disabled || closed) return;
-      closed = true;
-      tribModalOpen = false;
-      tribQteActive = false;
-      tribMashHandler = null;
-      currentTribCloseState = { unlocked: false, ok: false };
-      if (rafId) cancelAnimationFrame(rafId);
-      if (qteStrikeTimer) clearInterval(qteStrikeTimer);
-      clearTimeout(closeUnlockTimer);
-      if (bgEngine) bgEngine.clear();
-      if (stageEngine) stageEngine.clear();
-      if (tribulationCgQueue.length > 0) {
-        playNextQueuedTribulationCG();
-      } else {
-        overlay.classList.add('hidden');
-        overlay.classList.remove('bt-anim-active');
-      }
+      closeTribModalCleanly();
     };
   }
 
-  function triggerResolve(bonusChance) {
+  function closeTribModalCleanly() {
+    if (closed) return;
+    closed = true;
+    tribModalOpen = false;
+    tribQteActive = false;
+    tribMashHandler = null;
+    currentTribCloseState = { unlocked: false, ok: false };
+    if (rafId) cancelAnimationFrame(rafId);
+    if (qteStrikeTimer) clearInterval(qteStrikeTimer);
+    clearTimeout(closeUnlockTimer);
+    if (bgEngine) bgEngine.clear();
+    if (stageEngine) stageEngine.clear();
+    if (tribulationCgQueue.length > 0) {
+      playNextQueuedTribulationCG();
+    } else {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('bt-anim-active');
+    }
+  }
+
+  function triggerResolve(bonusChance, silentAutoClose = false) {
     if (resolved) return;
     resolved = true;
     tribQteActive = false;
@@ -3572,6 +3578,10 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
     const res = preResolvedResult !== null
       ? preResolvedResult
       : (typeof onResolve === 'function' ? onResolve(bonusChance) : null);
+    if (silentAutoClose) {
+      closeTribModalCleanly();
+      return;
+    }
     showFinalResult(res);
   }
 
@@ -3637,12 +3647,14 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
     const MAX_BONUS = 0.25;
     const PER_TAP = 0.005; // 50次达满额 +25.0%
 
-    badge.textContent = `🔥 连败${streak}次 · 逆天抗劫`;
+    badge.textContent = isAutoQte ? `🔥 自动抗劫 · 连败${streak}次` : `🔥 连败${streak}次 · 逆天抗劫`;
     badge.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-black tracking-[0.2em] uppercase border bg-amber-500/30 border-amber-300 text-amber-100';
     waveEl.textContent = '🔥 10秒逆天抗劫 · 狂点抵挡天雷！';
     waveEl.className = 'text-base sm:text-xl font-black tracking-widest text-amber-300 drop-shadow-[0_0_12px_rgba(253,224,71,0.85)]';
     timerPill.textContent = '剩余 10.0s';
-    subEl.textContent = '连续 3 次渡劫受阻，彻底激发潜能！10 秒内疯狂点击下方按钮（或连按空格）抗衡天雷，最高额外增加 +25.0% 渡劫成功率！';
+    subEl.textContent = isAutoQte
+      ? `连续 ${streak} 次渡劫受阻！10 秒内狂点下方按钮（或连按空格）最高可额外增加 +25.0% 成功率；若未点击，倒计时结束将自动结算并默默关闭。`
+      : '连续 3 次渡劫受阻，彻底激发潜能！10 秒内疯狂点击下方按钮（或连按空格）抗衡天雷，最高额外增加 +25.0% 渡劫成功率！';
     bonusWrap.classList.remove('hidden');
     qteBox.classList.remove('hidden');
     strikeNowBtn.classList.add('hidden');
@@ -3721,8 +3733,12 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
 
         if (elapsed >= durationMs) {
           const bonus = Math.min(MAX_BONUS, mashCount * PER_TAP);
-          fireThunderSalvo(3, ['#fde047', '#c084fc', '#ffffff']);
-          triggerResolve(bonus);
+          if (isAutoQte && mashCount === 0) {
+            triggerResolve(0, true);
+          } else {
+            fireThunderSalvo(3, ['#fde047', '#c084fc', '#ffffff']);
+            triggerResolve(bonus, false);
+          }
         }
       }
       rafId = requestAnimationFrame(loopQte);

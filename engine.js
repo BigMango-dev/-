@@ -469,17 +469,12 @@ function attemptBreakthrough(isAuto = false, silent = false) {
 
       if (isThunderTrib) {
         state.tribFailStreak = (state.tribFailStreak || 0) + 1;
-        // 若开启了自动破境且刚满3次连败，自动暂停以便玩家手动触发10秒狂点抗劫
-        if (isAuto && !silent && state.tribFailStreak >= 3) {
-          state.autoBreakthrough = false;
-          showToast('🔥 已连续3次渡劫失败！已暂停自动破境，请点击「逆天抗劫」开启10秒狂点助威！', 'amber');
-        }
       }
 
       const streakNow = state.tribFailStreak || 0;
       const rescueHint = isThunderTrib
         ? (streakNow >= 3
-            ? `🔥 已连续 ${streakNow} 次渡劫失败！下次蓄满修为点击「逆天抗劫」，将开启 10 秒狂点抗衡天雷（最高 +25% 成功率）！`
+            ? `🔥 已连续 ${streakNow} 次渡劫失败！下次蓄满修为将弹出 10 秒狂点抗劫（最高 +25% 成功率，自动突破时若不按则默默关闭）！`
             : `九霄神雷轰落，肉身与元神受创！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`)
         : '大道无情，境界壁垒坚如磐石！唯有觉醒「🧬 逆天体质」方可提升破境成功率！';
       const failRewards = [
@@ -618,8 +613,26 @@ function attemptBreakthrough(isAuto = false, silent = false) {
     return true;
   };
 
-  // 自动破境遇到雷劫（前台）：立即结算数值让修为继续正常增长，并将雷电 CG 加入队列依次弹出、手动点按钮关闭
+  // 自动破境遇到雷劫（前台）：
+  // 1) 若已连续失败满 3 次，弹出 10 秒狂点抗劫选项（不按则 10 秒后自动按原几率结算并默默关闭，不中断挂机）
+  // 2) 未满 3 次，立即结算数值让修为继续正常增长，并将雷电 CG 加入队列依次弹出、手动点按钮关闭
   if (isThunderTrib && isAuto && !silent && typeof enqueueAutoTribulationCG === 'function') {
+    if ((state.tribFailStreak || 0) >= 3) {
+      tribulationInProgress = true;
+      enqueueAutoTribulationCG({
+        tribName,
+        baseChance,
+        isAscend: false,
+        beforeRealmIdx,
+        beforeSubIdx,
+        isAutoQte: true,
+        onResolve: (bonusChance) => {
+          tribulationInProgress = false;
+          return finalizeBreakthrough(bonusChance, true);
+        }
+      });
+      return false;
+    }
     const res = finalizeBreakthrough(0, true);
     enqueueAutoTribulationCG({
       tribName,
@@ -678,14 +691,9 @@ function attemptAscension(isAuto = false, silent = false) {
       state.qi = Math.max(0, state.qi - lostQi);
       state.tribFailStreak = (state.tribFailStreak || 0) + 1;
 
-      if (isAuto && !silent && state.tribFailStreak >= 3) {
-        state.autoBreakthrough = false;
-        showToast('🔥 已连续3次飞升渡劫失败！已暂停自动破境，请点击「逆天抗劫飞升」开启10秒狂点助威！', 'amber');
-      }
-
       const streakNow = state.tribFailStreak || 0;
       const rescueHint = streakNow >= 3
-        ? `🔥 已连续 ${streakNow} 次飞升渡劫失败！下次蓄满修为点击「逆天抗劫飞升」，将开启 10 秒狂点抗衡天雷（最高 +25% 成功率）！`
+        ? `🔥 已连续 ${streakNow} 次飞升渡劫失败！下次蓄满修为将弹出 10 秒狂点抗劫（最高 +25% 成功率，自动突破时若不按则默默关闭）！`
         : `天地法则威压无情，未能冲破界域壁垒！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`;
       const failRewards = [
         `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
@@ -793,6 +801,22 @@ function attemptAscension(isAuto = false, silent = false) {
   };
 
   if (isAuto && !silent && typeof enqueueAutoTribulationCG === 'function') {
+    if ((state.tribFailStreak || 0) >= 3) {
+      tribulationInProgress = true;
+      enqueueAutoTribulationCG({
+        tribName,
+        baseChance,
+        isAscend: true,
+        beforeRealmIdx,
+        beforeSubIdx,
+        isAutoQte: true,
+        onResolve: (bonusChance) => {
+          tribulationInProgress = false;
+          return finalizeAscension(bonusChance, true);
+        }
+      });
+      return false;
+    }
     const res = finalizeAscension(0, true);
     enqueueAutoTribulationCG({
       tribName,
