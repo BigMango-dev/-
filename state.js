@@ -696,6 +696,50 @@ function getThunderArrayCost(targetRealmIdx = state.realmIdx + 1) {
   return Math.max(1000, Math.round(Math.max(floorCost, pctCost) * 0.20));
 }
 
+// 狂点抗劫 QTE 参数（随目标大境界提升逐步衰减；大后期含连败叠加最高封顶 10.0%！）
+function getTribulationQteConfig(targetRealmIdx = state.realmIdx + 1, streak = state.tribFailStreak) {
+  const r = Math.max(4, Math.floor(targetRealmIdx || 4));
+  const extraSteps = Math.max(0, Math.floor(streak || 0) - 3);
+  let baseCap, failStep, hardCap, perTap;
+
+  if (r <= 8) {
+    // 人界（化神 ~ 渡劫）：基础 25% -> 20%，每次连败 +5%，最高 50%，单次点击 +0.50%
+    baseCap = 0.25 - (r - 4) * 0.0125;
+    failStep = 0.05;
+    hardCap = 0.50;
+    perTap = 0.005;
+  } else if (r <= 16) {
+    // 仙界（人仙 ~ 大罗金仙）：基础 16% -> 10%，每次连败 +2.5%，硬上限 28% -> 18%，单次点击 +0.30%
+    const t = (r - 9) / 7;
+    baseCap = 0.16 - t * 0.06;
+    failStep = 0.025;
+    hardCap = 0.28 - t * 0.10;
+    perTap = 0.003;
+  } else if (r <= 20) {
+    // 至高（准圣 ~ 界尊）：基础 8.0% -> 6.0%，每次连败 +1.5%，硬上限 14.0% -> 11.0%，单次点击 +0.20%
+    const t = (r - 17) / 3;
+    baseCap = 0.08 - t * 0.02;
+    failStep = 0.015;
+    hardCap = 0.14 - t * 0.03;
+    perTap = 0.002;
+  } else {
+    // 大后期 · 超脱 / 终极 / 无尽（宙尊 ~ 创世大天尊及无尽升阶）：基础 5% -> 4%，每次连败 +1%，绝对死锁最高 10.0%！
+    baseCap = r >= 25 ? 0.04 : 0.05;
+    failStep = 0.01;
+    hardCap = 0.10;
+    perTap = r >= 25 ? 0.001 : 0.0015;
+  }
+
+  const maxBonus = Math.min(hardCap, baseCap + extraSteps * failStep);
+  return {
+    baseCap,
+    failStep,
+    hardCap,
+    maxBonus,
+    perTap
+  };
+}
+
 function getQiMultiplier() {
   const art = getArtifact();
   const pill = getActivePill();

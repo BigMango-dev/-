@@ -1435,10 +1435,11 @@ function flushHUD() {
     const pctStr = `${(getBreakthroughChance() * 100).toFixed(1)}%`;
     const tribName = getTribulationName(pend.toRealmIdx);
     const hasRescue = (state.tribFailStreak || 0) >= 3;
-    DOM.btTopBtn.textContent = hasRescue ? `🔥 逆天抗劫飞升 (${pctStr}+25%)` : `${pend.icon} ${pend.btnLabel} (${pctStr})`;
+    const qtePct = hasRescue ? `${(getTribulationQteConfig(pend.toRealmIdx, state.tribFailStreak).maxBonus * 100).toFixed(1)}%` : '';
+    DOM.btTopBtn.textContent = hasRescue ? `🔥 逆天抗劫飞升 (${pctStr}+${qtePct})` : `${pend.icon} ${pend.btnLabel} (${pctStr})`;
     DOM.btTopBtn.className = 'px-3.5 sm:px-5 py-2 rounded-xl font-black text-xs sm:text-sm tracking-wide transition shrink-0 bg-gradient-to-r from-fuchsia-500 via-amber-400 to-fuchsia-500 text-slate-950 border border-amber-200 breakthrough-ready-pulse';
     DOM.btCardText.textContent = hasRescue
-      ? `🔥 连败3次触发！点击开启10秒狂点抗劫「${tribName}」(最高+25%)`
+      ? `🔥 连败${state.tribFailStreak}次触发！点击开启10秒狂点抗劫「${tribName}」(最高+${qtePct})`
       : `渡「${tribName}」${pend.btnLabel} · 成功率 ${pctStr}`;
     DOM.dockBreakBtn.className = 'col-span-5 min-h-[48px] py-2 px-2 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1 breakthrough-ready-pulse';
   } else if (readyBreak) {
@@ -1446,12 +1447,13 @@ function flushHUD() {
     const isThunder = isNextMajor && (state.realmIdx + 1) >= 4;
     const pctStr = `${(getBreakthroughChance() * 100).toFixed(1)}%`;
     const hasRescue = isThunder && (state.tribFailStreak || 0) >= 3;
+    const qtePct = hasRescue ? `${(getTribulationQteConfig(state.realmIdx + 1, state.tribFailStreak).maxBonus * 100).toFixed(1)}%` : '';
     DOM.btTopBtn.textContent = hasRescue
-      ? `🔥 逆天抗劫 (${pctStr}+25%)`
+      ? `🔥 逆天抗劫 (${pctStr}+${qtePct})`
       : (isThunder ? `🌩️ 渡雷劫 (${pctStr})` : (isNextMajor ? `🌟 突破大境 (${pctStr})` : `⚡ 突破 (${pctStr})`));
     DOM.btTopBtn.className = 'px-3.5 sm:px-5 py-2 rounded-xl font-black text-xs sm:text-sm tracking-wide transition shrink-0 bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 text-slate-950 border border-amber-200 breakthrough-ready-pulse';
     DOM.btCardText.textContent = hasRescue
-      ? `🔥 连败3次触发！点击开启10秒狂点抗劫「${getTribulationName(state.realmIdx + 1)}」(最高+25%)`
+      ? `🔥 连败${state.tribFailStreak}次触发！点击开启10秒狂点抗劫「${getTribulationName(state.realmIdx + 1)}」(最高+${qtePct})`
       : (isThunder
         ? `渡「${getTribulationName(state.realmIdx + 1)}」· 成功率 ${pctStr}`
         : (isNextMajor
@@ -3458,7 +3460,7 @@ function createLightningEngine(canvas) {
   };
 }
 
-function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, onResolve = null, preResolvedResult = null, beforeRealmIdx = null, beforeSubIdx = null, afterRealmIdx = null, afterSubIdx = null, isAutoCg = false, isAutoQte = false }) {
+function showThunderTribulationPopout({ tribName, baseChance, targetRealmIdx = null, isAscend = false, onResolve = null, preResolvedResult = null, beforeRealmIdx = null, beforeSubIdx = null, afterRealmIdx = null, afterSubIdx = null, isAutoCg = false, isAutoQte = false }) {
   const overlay = document.getElementById('tribulation-overlay');
   if (!overlay) {
     if (typeof onResolve === 'function') onResolve(0);
@@ -3728,13 +3730,18 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
     }
     rafId = requestAnimationFrame(loopNormal);
   } else {
-    // 模式二：连续3次渡劫失败 -> 10秒狂点抗劫 QTE（基础上限 +25.0%，每多失败1次上限再 +5.0%！）
+    // 模式二：连续3次渡劫失败 -> 10秒狂点抗劫 QTE（随境界衰减，大后期含连败封顶 +10.0%！）
     tribQteActive = true;
     let mashCount = 0;
-    const extraCapSteps = Math.max(0, streak - 3);
-    const MAX_BONUS = Math.min(1.0, 0.25 + extraCapSteps * 0.05);
+    const qteTargetR = targetRealmIdx !== null ? targetRealmIdx : (startRealmIdx + 1);
+    const qteCfg = getTribulationQteConfig(qteTargetR, streak);
+    const MAX_BONUS = qteCfg.maxBonus;
+    const PER_TAP = qteCfg.perTap;
     const maxBonusPctStr = (MAX_BONUS * 100).toFixed(1);
-    const PER_TAP = 0.005; // 每按1次 +0.5%
+    const hardCapPctStr = (qteCfg.hardCap * 100).toFixed(1);
+    const perTapPctStr = (PER_TAP * 100).toFixed(2).replace(/0$/, '');
+    const maxCapSpan = document.getElementById('trib-max-bonus-cap');
+    if (maxCapSpan) maxCapSpan.textContent = `+${maxBonusPctStr}%`;
 
     badge.textContent = isAutoQte ? `🔥 自动抗劫 · 连败${streak}次` : `🔥 连败${streak}次 · 逆天抗劫`;
     badge.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-black tracking-[0.2em] uppercase border bg-amber-500/30 border-amber-300 text-amber-100';
@@ -3742,8 +3749,8 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
     waveEl.className = 'text-base sm:text-xl font-black tracking-widest text-amber-300 drop-shadow-[0_0_12px_rgba(253,224,71,0.85)]';
     timerPill.textContent = '剩余 10.0s';
     subEl.textContent = isAutoQte
-      ? `连续 ${streak} 次渡劫受阻！10 秒内狂点下方按钮（或连按空格）最高可额外增加 +${maxBonusPctStr}% 成功率；若未点击，倒计时结束将自动结算并默默关闭。`
-      : '连续 3 次渡劫受阻，彻底激发潜能！10 秒内疯狂点击下方按钮（或连按空格）抗衡天雷，最高额外增加 +${maxBonusPctStr}% 渡劫成功率！';
+      ? `连续 ${streak} 次渡劫受阻！10 秒内狂点下方按钮（或连按空格）最高可额外增加 +${maxBonusPctStr}%（本境封顶 +${hardCapPctStr}%）；若未点击，倒计时结束将自动结算并默默关闭。`
+      : `连续 ${streak} 次渡劫受阻，彻底激发潜能！10 秒内疯狂点击下方按钮（或连按空格）抗衡天雷，最高额外增加 +${maxBonusPctStr}%（本境封顶 +${hardCapPctStr}%）！`;
     bonusWrap.classList.remove('hidden');
     qteBox.classList.remove('hidden');
     strikeNowBtn.classList.add('hidden');
@@ -3784,7 +3791,7 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
         spark.className = 'trib-counter-burst absolute px-2.5 py-0.5 rounded-full bg-amber-400/35 border border-amber-200/85 text-amber-100 font-mono font-black text-xs';
         spark.style.left = `${34 + Math.random() * 32}%`;
         spark.style.top = `${38 + Math.random() * 24}%`;
-        spark.textContent = bonus >= MAX_BONUS ? `⚡ MAX +${maxBonusPctStr}%!` : '⚡ +0.5% 抗劫';
+        spark.textContent = bonus >= MAX_BONUS ? `⚡ MAX +${maxBonusPctStr}%!` : `⚡ +${perTapPctStr}% 抗劫`;
         tapFx.appendChild(spark);
         while (tapFx.children.length > 6) tapFx.firstChild.remove();
         setTimeout(() => spark.remove(), 460);

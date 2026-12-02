@@ -492,9 +492,10 @@ function attemptBreakthrough(isAuto = false, silent = false) {
       }
 
       const streakNow = state.tribFailStreak || 0;
+      const nextQteCfg = isThunderTrib ? getTribulationQteConfig(targetRealmIdx, streakNow) : null;
       const rescueHint = isThunderTrib
         ? (streakNow >= 3
-            ? `🔥 已连续 ${streakNow} 次渡劫失败！下次蓄满修为将弹出 10 秒狂点抗劫（基础上限 +25%，每次连败再 +5% 上限，自动突破时若不按则默默关闭）！`
+            ? `🔥 已连续 ${streakNow} 次渡劫失败！下次蓄满修为将弹出 10 秒狂点抗劫（当前最高 +${(nextQteCfg.maxBonus * 100).toFixed(1)}% / 本境封顶 +${(nextQteCfg.hardCap * 100).toFixed(1)}%，自动突破时若不按则默默关闭）！`
             : `九霄神雷轰落，肉身与元神受创！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`)
         : '大道无情，境界壁垒坚如磐石！唯有觉醒「🧬 逆天体质」方可提升破境成功率！';
       const failRewards = [
@@ -647,6 +648,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
       enqueueAutoTribulationCG({
         tribName,
         baseChance,
+        targetRealmIdx,
         isAscend: false,
         beforeRealmIdx,
         beforeSubIdx,
@@ -662,6 +664,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
     enqueueAutoTribulationCG({
       tribName,
       baseChance,
+      targetRealmIdx,
       isAscend: false,
       beforeRealmIdx,
       beforeSubIdx,
@@ -678,6 +681,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
     showThunderTribulationPopout({
       tribName,
       baseChance,
+      targetRealmIdx,
       isAscend: false,
       beforeRealmIdx,
       beforeSubIdx,
@@ -736,8 +740,9 @@ function attemptAscension(isAuto = false, silent = false) {
       state.tribFailStreak = (state.tribFailStreak || 0) + 1;
 
       const streakNow = state.tribFailStreak || 0;
+      const nextQteCfg = getTribulationQteConfig(stage.toRealmIdx, streakNow);
       const rescueHint = streakNow >= 3
-        ? `🔥 已连续 ${streakNow} 次飞升渡劫失败！下次蓄满修为将弹出 10 秒狂点抗劫（基础上限 +25%，每次连败再 +5% 上限，自动突破时若不按则默默关闭）！`
+        ? `🔥 已连续 ${streakNow} 次飞升渡劫失败！下次蓄满修为将弹出 10 秒狂点抗劫（当前最高 +${(nextQteCfg.maxBonus * 100).toFixed(1)}% / 本境封顶 +${(nextQteCfg.hardCap * 100).toFixed(1)}%，自动突破时若不按则默默关闭）！`
         : `天地法则威压无情，未能冲破界域壁垒！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`;
       const failRewards = [
         `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})${usedArray ? ' [避雷阵减半]' : ''}`,
@@ -854,6 +859,7 @@ function attemptAscension(isAuto = false, silent = false) {
       enqueueAutoTribulationCG({
         tribName,
         baseChance,
+        targetRealmIdx: stage.toRealmIdx,
         isAscend: true,
         beforeRealmIdx,
         beforeSubIdx,
@@ -869,6 +875,7 @@ function attemptAscension(isAuto = false, silent = false) {
     enqueueAutoTribulationCG({
       tribName,
       baseChance,
+      targetRealmIdx: stage.toRealmIdx,
       isAscend: true,
       beforeRealmIdx,
       beforeSubIdx,
@@ -884,6 +891,7 @@ function attemptAscension(isAuto = false, silent = false) {
     showThunderTribulationPopout({
       tribName,
       baseChance,
+      targetRealmIdx: stage.toRealmIdx,
       isAscend: true,
       beforeRealmIdx,
       beforeSubIdx,
