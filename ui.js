@@ -3094,13 +3094,28 @@ function renderLeaderboardTab(container) {
     subIdx: state.subIdx,
     stones: state.stones,
     physiqueCount: state.physiques.length,
+    physiqueScore: getPhysiqueRankScore(state.physiques),
+    physiques: state.physiques,
     totalTicks: state.totalTicks,
     isGoogle: false
   }];
 
+  const getEntryPhScore = (x) => {
+    if (typeof x.physiqueScore === 'number' && x.physiqueScore > 0) return x.physiqueScore;
+    if (Array.isArray(x.physiques) && x.physiques.length > 0) return getPhysiqueRankScore(x.physiques);
+    return 0;
+  };
+
   list.sort((a, b) => {
     if (lbSort === 'stones') return (b.stones || 0) - (a.stones || 0);
-    if (lbSort === 'physiques') return (b.physiqueCount || 0) - (a.physiqueCount || 0) || (b.realmIdx || 0) - (a.realmIdx || 0);
+    if (lbSort === 'physiques') {
+      const cntDiff = (b.physiqueCount || 0) - (a.physiqueCount || 0);
+      if (cntDiff !== 0) return cntDiff;
+      const valDiff = getEntryPhScore(b) - getEntryPhScore(a);
+      if (valDiff !== 0) return valDiff;
+      if ((b.prestige || 0) !== (a.prestige || 0)) return (b.prestige || 0) - (a.prestige || 0);
+      return (b.realmIdx || 0) - (a.realmIdx || 0);
+    }
     if ((b.prestige || 0) !== (a.prestige || 0)) return (b.prestige || 0) - (a.prestige || 0);
     if ((b.realmIdx || 0) !== (a.realmIdx || 0)) return (b.realmIdx || 0) - (a.realmIdx || 0);
     return (b.subIdx || 0) - (a.subIdx || 0);
@@ -3128,18 +3143,21 @@ function renderLeaderboardTab(container) {
               <span class="text-[11px]">${p.isGoogle ? '⭐' : '👤'}</span>
               ${isMe ? '<span class="px-1.5 py-0.5 rounded bg-teal-500/25 text-teal-200 text-[10px] font-extrabold">本尊</span>' : ''}
             </div>
-            <div class="text-[11px] text-slate-400 flex items-center gap-2">
+            <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span class="text-fuchsia-300 font-bold">${p.prestige || 0}世</span>
               <span>•</span>
               <span class="text-amber-300 font-bold">${rShortName}·${subName}</span>
-              <span class="hidden sm:inline">•</span>
-              <span class="hidden sm:inline text-teal-300">圣体 ${p.physiqueCount || 0}</span>
+              <span>•</span>
+              <span class="text-teal-300 font-bold">圣体 ${p.physiqueCount || 0}/${PHYSIQUES.length}</span>
             </div>
           </div>
         </div>
         <div class="text-right shrink-0 font-mono">
-          <div class="text-xs sm:text-sm font-black text-amber-300">${fmt(p.stones || 0)} 灵石</div>
-          <div class="text-[10px] text-slate-400">${fmt(p.totalTicks || 0)} 吐纳</div>
+          ${lbSort === 'physiques'
+            ? `<div class="text-xs sm:text-sm font-black text-fuchsia-300">🧬 ${p.physiqueCount || 0} / ${PHYSIQUES.length} 圣体</div>
+               <div class="text-[10px] text-amber-300/90">${fmt(p.stones || 0)} 灵石</div>`
+            : `<div class="text-xs sm:text-sm font-black text-amber-300">${fmt(p.stones || 0)} 灵石</div>
+               <div class="text-[10px] text-slate-400">${fmt(p.totalTicks || 0)} 吐纳</div>`}
         </div>
       </div>
     `;

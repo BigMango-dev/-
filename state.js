@@ -414,6 +414,18 @@ function getUnlockedBasePhysiqueCount() {
   return BASE_PHYSIQUE_IDS.filter(id => state.physiques.includes(id)).length;
 }
 
+// 计算逆天圣体价值权重（按 PHYSIQUES 顺序，越靠后/越贵的圣体权重越高，用于同数量时精准排序）
+function getPhysiqueRankScore(physiquesList = state.physiques) {
+  if (!Array.isArray(physiquesList) || physiquesList.length === 0) return 0;
+  let score = 0;
+  for (let i = 0; i < PHYSIQUES.length; i++) {
+    if (physiquesList.includes(PHYSIQUES[i].id)) {
+      score += (1 << i);
+    }
+  }
+  return score;
+}
+
 // 检查最后三大至高体质的严格前置顺序 + 轮回世数硬门槛（10 / 20 / 30 世，未解封前不剧透名称）
 function getPhysiqueLockReason(ph) {
   if (!ph) return '未知体质';

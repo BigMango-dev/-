@@ -133,6 +133,8 @@ async function saveToCloud(showFeedback = false) {
         subIdx: s.subIdx || 0,
         stones: Math.floor(s.stones || 0),
         physiqueCount: Array.isArray(s.physiques) ? s.physiques.length : 0,
+        physiqueScore: typeof window.getPhysiqueRankScore === 'function' ? window.getPhysiqueRankScore(s.physiques) : 0,
+        physiques: Array.isArray(s.physiques) ? s.physiques : [],
         totalTicks: s.totalTicks || 0,
         isGoogle: !currentUser.isAnonymous,
         score,
