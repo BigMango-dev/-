@@ -1574,7 +1574,7 @@ function flushHUD() {
   if (apObj && (state.pets[apObj.id] || 0) > 0) {
     const pLv = state.pets[apObj.id];
     if (pLv >= PET_MAX_LEVEL) {
-      apLabel = `${apObj.icon} ${apObj.name} Lv.100(满)`;
+      apLabel = `${apObj.icon} ${apObj.name} Lv.${PET_MAX_LEVEL}(满)`;
     } else {
       const pReq = getPetExpRequired(apObj.id, pLv);
       const pPct = Math.min(99.9, ((state.petExp[apObj.id] || 0) / Math.max(1, pReq)) * 100).toFixed(0);
@@ -1728,7 +1728,7 @@ function refreshAffordability() {
       const txtEl = DOM.tabArea.querySelector(`[data-pet-exp-text="${pid}"]`);
       if (lv >= PET_MAX_LEVEL) {
         bar.style.transform = 'scaleX(1)';
-        if (txtEl) txtEl.textContent = 'Lv.100 满级大圆满';
+        if (txtEl) txtEl.textContent = `Lv.${PET_MAX_LEVEL} 满级大圆满`;
       } else {
         const req = getPetExpRequired(pid, lv);
         const cur = state.petExp[pid] || 0;
@@ -2211,7 +2211,7 @@ function renderPetsTab(container) {
         const req = isMax ? 1 : getPetExpRequired(pet.id, lv);
         const curExp = isMax ? 1 : (state.petExp[pet.id] || 0);
         const ratio = isMax ? 1 : Math.max(0, Math.min(1, curExp / Math.max(1, req)));
-        const expLabel = isMax ? 'Lv.100 满级大圆满' : `${fmt(curExp)} / ${fmt(req)} (${(ratio * 100).toFixed(1)}%)`;
+        const expLabel = isMax ? `Lv.${PET_MAX_LEVEL} 满级大圆满` : `${fmt(curExp)} / ${fmt(req)} (${(ratio * 100).toFixed(1)}%)`;
         expBarHtml = `
           <div class="mt-2.5 space-y-1">
             <div class="flex items-center justify-between text-[10px] font-mono">
@@ -2261,7 +2261,7 @@ function renderPetsTab(container) {
       <div class="p-3.5 rounded-2xl bg-gradient-to-r from-teal-500/15 via-emerald-500/15 to-amber-500/15 border border-teal-400/40 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div class="font-black text-sm text-teal-200">🐉 上古灵宠园（随机结缘 · 仅出战灵宠随吐纳升级 · 最高 100 级）</div>
+            <div class="font-black text-sm text-teal-200">🐉 上古灵宠园（随机结缘 · 仅出战灵宠随吐纳升级 · 最高 ${PET_MAX_LEVEL} 级）</div>
             <div class="text-xs text-slate-300 mt-0.5">当前灵宠结缘倍率：<strong class="text-emerald-300 font-mono">${petLuckMult.toFixed(2)}x</strong> • 已结缘 <strong class="text-amber-300 font-mono">${ownedCnt}/${SPIRIT_PETS.length}</strong> • 出战灵宠享 <strong>2x 翻倍效果</strong></div>
           </div>
           <span class="text-[11px] font-mono text-slate-300">累计结缘: ${fmt(state.totalPetsFound || 0)} 次</span>

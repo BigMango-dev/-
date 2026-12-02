@@ -34,7 +34,7 @@ function defaultState() {
     arts,
     physiques: [],      // 已觉醒逆天体质 ID 列表
     physiqueArts: pArts,
-    pets,               // 上古灵宠等级 (0 = 未结缘, 最高 100 级)
+    pets,               // 上古灵宠等级 (0 = 未结缘, 最高 250 级)
     petExp,             // 上古灵宠当前等级经验
     activePet: null,    // 当前出战灵宠 ID (效果翻倍)
     relics,             // 宝物等级 (重复获得自动升级；先天至宝最高1级)
@@ -542,7 +542,7 @@ function getArtsFlatGains() {
 
 // 汇总所有上古灵宠加成（出战灵宠效果翻倍！）
 
-// 灵宠升级所需经验（最高 100 级，后期极难升级；越稀有的神兽所需经验越多）
+// 灵宠升级所需经验（最高 250 级，后期极难升级；越稀有的神兽所需经验越多）
 function getPetExpRequired(petId, lv) {
   const curLv = Math.max(1, Math.floor(lv || 1));
   if (curLv >= PET_MAX_LEVEL) return 0;

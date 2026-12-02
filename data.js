@@ -330,7 +330,7 @@ const KARMA_PERKS = [
 ];
 
 // ==================== 12 大上古灵宠（与至宝相同：吐纳与开秘宝随机结缘，重复结缘自动升级，不可购买！） ====================
-const PET_MAX_LEVEL = 100;
+const PET_MAX_LEVEL = 250;
 
 const PET_TIERS = [
   { id: 'lingshou',  name: '灵兽',           reqPrestige: 0,           baseRate: 0.011,    expMult: 1.0, maxJadeReward: 5,  badgeCls: 'bg-slate-500/25 text-slate-200 border-slate-400/40',     cardCls: 'border-slate-700 bg-xian-850', desc: '山林灵脉孕育的通灵异兽，初入仙途便有缘遇见。' },

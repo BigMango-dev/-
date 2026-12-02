@@ -210,7 +210,7 @@ function rollRelicDrops(trials = 1, silent = false, rateBoost = 1) {
 
 // 上古灵宠随机结缘判定（与至宝相同：吐纳与开秘宝触发，重复结缘自动升级！）
 
-// 仅出战灵宠随吐纳获得经验并自动升级（最高 100 级）
+// 仅出战灵宠随吐纳获得经验并自动升级（最高 250 级）
 function grantPetExp(petId, amount, silent = false) {
   if (!petId || amount <= 0) return;
   const lv = state.pets[petId] || 0;
@@ -241,7 +241,7 @@ function grantPetExp(petId, amount, silent = false) {
       isMax ? 'major' : 'treasure'
     );
     if (isMax) {
-      showToast(`🐉「${pet.name}」已臻至 Lv.100 满级大圆满！`, 'fuchsia');
+      showToast(`🐉「${pet.name}」已臻至 Lv.${PET_MAX_LEVEL} 满级大圆满！`, 'fuchsia');
     } else {
       showToast(`🐉「${pet.name}」升级至 Lv.${newLv}！`, 'emerald');
     }
@@ -289,7 +289,7 @@ function rollPetDrops(trials = 1, silent = false, rateBoost = 1) {
               icon: pick.icon,
               title: `结缘「${pick.name}」`,
               subtitle: pick.desc,
-              rewards: [tierObj.name, '出战随吐纳升级(上限100级)', '出战享双倍(2x)加持']
+              rewards: [tierObj.name, `出战随吐纳升级(上限${PET_MAX_LEVEL}级)`, '出战享双倍(2x)加持']
             });
           } else {
             showToast(`🐉 初次结缘${tierObj.name}「${pick.name}」！`, isRare ? 'fuchsia' : 'emerald');
@@ -303,7 +303,7 @@ function rollPetDrops(trials = 1, silent = false, rateBoost = 1) {
           addLog(`🐉 灵兽重逢！再次遇见 <span class="feed-strong">${pick.icon} ${pick.name}</span>，转化为 <span class="feed-emerald">+${fmt(bonusExp)} 灵宠经验</span>！`, 'treasure');
         }
       } else {
-        // 已满级 100 级：重复结缘化为仙玉馈赠
+        // 已满级 250 级：重复结缘化为仙玉馈赠
         const jadeGift = Math.max(1, Math.round((tierObj.maxJadeReward || 10) * getJadeMultiplier()));
         state.jade += jadeGift;
         if (!silent) {
@@ -399,7 +399,7 @@ function performMeditate(silent = false, batchScale = 1) {
     }
   }
 
-  // 出战灵宠随吐纳获取经验（仅当前出战灵宠可获得经验，最高 100 级）
+  // 出战灵宠随吐纳获取经验（仅当前出战灵宠可获得经验，最高 250 级）
   if (state.activePet && (state.pets[state.activePet] || 0) > 0 && state.pets[state.activePet] < PET_MAX_LEVEL) {
     const veinPetMult = 1 + getVeinBonuses().petExp + getJadeSanctuaryBonuses().petExp;
     const burnPetMult = activeBurnCfg.petMult;
