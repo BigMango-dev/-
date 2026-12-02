@@ -3102,6 +3102,46 @@ window.onLeaderboardUpdate = () => {
 let tribQteActive = false;
 let tribMashHandler = null;
 let tribModalOpen = false;
+const tribulationCgQueue = [];
+let currentTribCloseState = { unlocked: false, ok: false };
+
+function refreshTribCloseBtnLabel() {
+  const closeBtn = document.getElementById('btn-trib-close');
+  if (!closeBtn || !currentTribCloseState.unlocked) return;
+  const qLen = tribulationCgQueue.length;
+  if (qLen > 0) {
+    closeBtn.textContent = currentTribCloseState.ok
+      ? `✅ 确认突破 · 观看下一场天劫 (待播 ${qLen} 场)`
+      : `🛡️ 铭记天劫 · 观看下一场天劫 (待播 ${qLen} 场)`;
+  } else {
+    closeBtn.textContent = currentTribCloseState.ok
+      ? '✅ 确认突破 · 关闭渡劫界面'
+      : '🛡️ 铭记天劫 · 关闭并继续修行';
+  }
+}
+
+function playNextQueuedTribulationCG() {
+  if (tribModalOpen || tribulationCgQueue.length === 0) return;
+  const nextItem = tribulationCgQueue.shift();
+  if (!nextItem) return;
+  showThunderTribulationPopout({
+    ...nextItem,
+    isAutoCg: true
+  });
+}
+
+function enqueueAutoTribulationCG(item) {
+  if (!item) return;
+  if (tribulationCgQueue.length >= 20) {
+    tribulationCgQueue.shift();
+  }
+  tribulationCgQueue.push(item);
+  if (!tribModalOpen) {
+    playNextQueuedTribulationCG();
+  } else {
+    refreshTribCloseBtnLabel();
+  }
+}
 
 function isTribulationQteActive() {
   return tribQteActive;
@@ -3330,7 +3370,7 @@ function createLightningEngine(canvas) {
   };
 }
 
-function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, onResolve }) {
+function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, onResolve = null, preResolvedResult = null, beforeRealmIdx = null, beforeSubIdx = null, afterRealmIdx = null, afterSubIdx = null, isAutoCg = false }) {
   const overlay = document.getElementById('tribulation-overlay');
   if (!overlay) {
     if (typeof onResolve === 'function') onResolve(0);
@@ -3338,7 +3378,7 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
   }
 
   const streak = state.tribFailStreak || 0;
-  const isQte = streak >= 3;
+  const isQte = !isAutoCg && streak >= 3;
   const badge = document.getElementById('trib-badge');
   const timerPill = document.getElementById('trib-timer-pill');
   const waveEl = document.getElementById('trib-wave-label');
@@ -3365,8 +3405,11 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
   const auroraEl = document.getElementById('trib-aurora');
 
   tribModalOpen = true;
+  currentTribCloseState = { unlocked: false, ok: false };
+  const startRealmIdx = beforeRealmIdx !== null ? beforeRealmIdx : state.realmIdx;
+  const startSubIdx = beforeSubIdx !== null ? beforeSubIdx : state.subIdx;
   if (avatarWrap && typeof getCultivatorAvatarSVG === 'function') {
-    avatarWrap.innerHTML = getCultivatorAvatarSVG(state.realmIdx, 104, state.subIdx);
+    avatarWrap.innerHTML = getCultivatorAvatarSVG(startRealmIdx, 104, startSubIdx);
   }
   if (tapFx) tapFx.innerHTML = '';
 
@@ -3451,7 +3494,9 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
       cardEl.className = 'relative z-10 max-w-xl w-full text-center space-y-3.5 px-5 sm:px-7 py-6 rounded-3xl border-2 border-amber-300 bg-gradient-to-b from-amber-950/90 via-teal-950/90 to-xian-950/95 shadow-[0_0_100px_rgba(253,224,71,0.65)] max-h-[94vh] overflow-y-auto';
       auroraEl.style.background = 'radial-gradient(circle at 50% 20%, rgba(253,224,71,0.52), rgba(45,212,191,0.30) 48%, #040d14 82%)';
       if (avatarWrap && typeof getCultivatorAvatarSVG === 'function') {
-        avatarWrap.innerHTML = getCultivatorAvatarSVG(state.realmIdx, 112, state.subIdx);
+        const endR = afterRealmIdx !== null ? afterRealmIdx : state.realmIdx;
+        const endS = afterSubIdx !== null ? afterSubIdx : state.subIdx;
+        avatarWrap.innerHTML = getCultivatorAvatarSVG(endR, 112, endS);
       }
       if (res.newRealmTitle) {
         resultRealm.textContent = `踏入新境：${res.newRealmTitle}`;
@@ -3483,13 +3528,15 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
       `<span class="px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-black/55 border ${ok ? 'border-amber-300/60 text-amber-200' : 'border-rose-400/60 text-rose-200'}">${r}</span>`
     ).join('');
 
-    // 专属关闭按钮：0.75秒防误触保护，且仅能点击此按钮关闭！
+    // 专属关闭按钮：0.75秒防误触保护，且仅能点击此按钮关闭！若队列中有下一场天劫，点击后直接连播下一场 CG！
+    currentTribCloseState = { unlocked: false, ok };
     closeBtn.disabled = true;
     closeBtn.textContent = '请查看渡劫结果...';
     clearTimeout(closeUnlockTimer);
     closeUnlockTimer = setTimeout(() => {
       closeBtn.disabled = false;
-      closeBtn.textContent = ok ? '✅ 确认突破 · 关闭渡劫界面' : '🛡️ 铭记天劫 · 关闭并继续修行';
+      currentTribCloseState = { unlocked: true, ok };
+      refreshTribCloseBtnLabel();
     }, 750);
 
     closeBtn.onclick = () => {
@@ -3498,13 +3545,18 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
       tribModalOpen = false;
       tribQteActive = false;
       tribMashHandler = null;
+      currentTribCloseState = { unlocked: false, ok: false };
       if (rafId) cancelAnimationFrame(rafId);
       if (qteStrikeTimer) clearInterval(qteStrikeTimer);
       clearTimeout(closeUnlockTimer);
       if (bgEngine) bgEngine.clear();
       if (stageEngine) stageEngine.clear();
-      overlay.classList.add('hidden');
-      overlay.classList.remove('bt-anim-active');
+      if (tribulationCgQueue.length > 0) {
+        playNextQueuedTribulationCG();
+      } else {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('bt-anim-active');
+      }
     };
   }
 
@@ -3517,7 +3569,9 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
       clearInterval(qteStrikeTimer);
       qteStrikeTimer = null;
     }
-    const res = typeof onResolve === 'function' ? onResolve(bonusChance) : null;
+    const res = preResolvedResult !== null
+      ? preResolvedResult
+      : (typeof onResolve === 'function' ? onResolve(bonusChance) : null);
     showFinalResult(res);
   }
 
@@ -3528,7 +3582,7 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
     // 模式一：正常渡雷劫（4.5 秒，三波清晰缓慢的巨型天雷轰落）
     tribQteActive = false;
     tribMashHandler = null;
-    badge.textContent = isAscend ? '⛩️ 飞升天劫 · 引雷淬体' : '🌩️ 九霄天劫 · 破境洗礼';
+    badge.textContent = isAutoCg ? (isAscend ? '⛩️ 自动飞升天劫 · 引雷淬体' : '🌩️ 自动渡劫 · 九霄天雷') : (isAscend ? '⛩️ 飞升天劫 · 引雷淬体' : '🌩️ 九霄天劫 · 破境洗礼');
     badge.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-black tracking-[0.2em] uppercase border bg-purple-500/30 border-purple-300/80 text-purple-100';
     waveEl.textContent = '⚡ 第一重天雷 · 轰然劈落！';
     waveEl.className = 'text-base sm:text-xl font-black tracking-widest text-amber-300 drop-shadow-[0_0_12px_rgba(253,224,71,0.75)]';

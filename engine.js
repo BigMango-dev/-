@@ -425,10 +425,9 @@ function performMeditate(silent = false, batchScale = 1) {
     while (state.autoBreakthrough && safety < 24 && (canBreakthrough() || canAscendNow())) {
       safety++;
       if (canAscendNow()) {
-        attemptAscension(true, silent);
+        if (!attemptAscension(true, silent)) break;
       } else {
-        const ok = attemptBreakthrough(true, silent);
-        if (!ok) break;
+        if (!attemptBreakthrough(true, silent)) break;
       }
     }
   }
@@ -451,6 +450,8 @@ function attemptBreakthrough(isAuto = false, silent = false) {
 
   const req = getQiRequired();
   const baseChance = getBreakthroughChance();
+  const beforeRealmIdx = state.realmIdx;
+  const beforeSubIdx = state.subIdx;
   const isNextMajor = state.subIdx === 3;
   const targetRealmIdx = isNextMajor ? (state.realmIdx + 1) : state.realmIdx;
   const isThunderTrib = isNextMajor && targetRealmIdx >= 4;
@@ -617,6 +618,22 @@ function attemptBreakthrough(isAuto = false, silent = false) {
     return true;
   };
 
+  // 自动破境遇到雷劫（前台）：立即结算数值让修为继续正常增长，并将雷电 CG 加入队列依次弹出、手动点按钮关闭
+  if (isThunderTrib && isAuto && !silent && typeof enqueueAutoTribulationCG === 'function') {
+    const res = finalizeBreakthrough(0, true);
+    enqueueAutoTribulationCG({
+      tribName,
+      baseChance,
+      isAscend: false,
+      beforeRealmIdx,
+      beforeSubIdx,
+      afterRealmIdx: state.realmIdx,
+      afterSubIdx: state.subIdx,
+      preResolvedResult: res
+    });
+    return Boolean(res && res.success);
+  }
+
   // 手动点击渡雷劫时弹出全屏雷电Pop-Out（连续失败满3次自动变为10秒狂点抗劫）
   if (isThunderTrib && !isAuto && !silent && typeof showThunderTribulationPopout === 'function') {
     tribulationInProgress = true;
@@ -624,6 +641,8 @@ function attemptBreakthrough(isAuto = false, silent = false) {
       tribName,
       baseChance,
       isAscend: false,
+      beforeRealmIdx,
+      beforeSubIdx,
       onResolve: (bonusChance) => {
         tribulationInProgress = false;
         return finalizeBreakthrough(bonusChance, true);
@@ -645,6 +664,8 @@ function attemptAscension(isAuto = false, silent = false) {
   }
   const req = getQiRequired();
   const baseChance = getBreakthroughChance();
+  const beforeRealmIdx = state.realmIdx;
+  const beforeSubIdx = state.subIdx;
   const tribName = getTribulationName(stage.toRealmIdx);
 
   const finalizeAscension = (bonusChance = 0, fromPopout = false) => {
@@ -771,12 +792,29 @@ function attemptAscension(isAuto = false, silent = false) {
     return true;
   };
 
+  if (isAuto && !silent && typeof enqueueAutoTribulationCG === 'function') {
+    const res = finalizeAscension(0, true);
+    enqueueAutoTribulationCG({
+      tribName,
+      baseChance,
+      isAscend: true,
+      beforeRealmIdx,
+      beforeSubIdx,
+      afterRealmIdx: state.realmIdx,
+      afterSubIdx: state.subIdx,
+      preResolvedResult: res
+    });
+    return Boolean(res && res.success);
+  }
+
   if (!isAuto && !silent && typeof showThunderTribulationPopout === 'function') {
     tribulationInProgress = true;
     showThunderTribulationPopout({
       tribName,
       baseChance,
       isAscend: true,
+      beforeRealmIdx,
+      beforeSubIdx,
       onResolve: (bonusChance) => {
         tribulationInProgress = false;
         return finalizeAscension(bonusChance, true);
