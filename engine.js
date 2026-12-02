@@ -345,40 +345,15 @@ function performMeditate(silent = false, batchScale = 1) {
   const isCrit = Math.random() < critChance;
   const critMult = isCrit ? ((hasBlood ? 2.1 : 1.8) + phB.critMultAdd + relB.critMultAdd) : 1.0;
 
-  // 🔥 多档燃石修炼超载判定（负债或灵石不足时自动降档或关闭，绝不白嫖）
+  // 🔥 多档燃石修炼超载判定（灵石不足或负债时自动暂停等待，保留档位，蓄够灵石后自动继续燃烧！）
   let activeBurnCfg = BURN_TIERS[0];
   let burnSpent = 0;
-  if ((state.burnTier || 0) > 0) {
-    if (state.stones <= 0) {
-      state.burnTier = 0;
-      state.burnStones = false;
-  state.burnTier = 0;
-  state.useThunderArray = false;
-      if (!silent) showToast('🔥 灵石不足或处于负债状态，已自动关闭燃石修炼', 'amber');
-    } else {
-      let chosenTier = state.burnTier;
-      while (chosenTier > 0) {
-        const c = Math.round(getBurnStoneCost(chosenTier) * scale);
-        if (state.stones >= c) {
-          state.stones -= c;
-          burnSpent = c;
-          activeBurnCfg = getBurnTierCfg(chosenTier);
-          break;
-        }
-        chosenTier--;
-      }
-      if (chosenTier !== state.burnTier) {
-        state.burnTier = chosenTier;
-        state.burnStones = chosenTier > 0;
-        if (!silent) {
-          showToast(
-            chosenTier > 0
-              ? `🔥 灵石不足以维持高档，已自动降为「${BURN_TIERS[chosenTier].name}」`
-              : '🔥 灵石不足，已自动关闭燃石修炼',
-            'amber'
-          );
-        }
-      }
+  if ((state.burnTier || 0) > 0 && state.stones > 0) {
+    const needCost = Math.round(getBurnStoneCost(state.burnTier) * scale);
+    if (state.stones >= needCost) {
+      state.stones -= needCost;
+      burnSpent = needCost;
+      activeBurnCfg = getBurnTierCfg(state.burnTier);
     }
   }
   const burnedThisTick = activeBurnCfg.tier > 0;
@@ -497,8 +472,6 @@ function attemptBreakthrough(isAuto = false, silent = false) {
         usedArray = true;
         if (state.stones < 0) {
           state.useThunderArray = false;
-          state.burnTier = 0;
-          state.burnStones = false;
         }
       } else {
         state.useThunderArray = false;
@@ -743,8 +716,6 @@ function attemptAscension(isAuto = false, silent = false) {
         usedArray = true;
         if (state.stones < 0) {
           state.useThunderArray = false;
-          state.burnTier = 0;
-          state.burnStones = false;
         }
       } else {
         state.useThunderArray = false;

@@ -1521,17 +1521,22 @@ function flushHUD() {
   const bTier = state.burnTier || 0;
   const bCfg = getBurnTierCfg(bTier);
   const burnCost = getBurnStoneCost(bTier);
-  const burnKey = `${bTier}:${burnCost}`;
+  const burnWaiting = bTier > 0 && (state.stones <= 0 || state.stones < burnCost);
+  const burnKey = `${bTier}:${burnCost}:${burnWaiting}`;
   if (textCache.burnStones !== burnKey && DOM.burnStonesBtn) {
     textCache.burnStones = burnKey;
-    DOM.burnStonesBtn.textContent = bTier > 0 ? `🔥 ${bCfg.short}(${fmt(burnCost)})` : '🔥 燃石: 关';
-    DOM.burnStonesBtn.className = bTier === 3
-      ? 'py-2 px-2 rounded-xl bg-gradient-to-r from-rose-600/35 to-amber-500/30 border border-amber-300/80 text-amber-100 text-[11px] font-black truncate transition active:scale-95 shadow-[0_0_14px_rgba(251,191,36,0.4)]'
-      : bTier === 2
-        ? 'py-2 px-2 rounded-xl bg-fuchsia-500/25 border border-fuchsia-400/70 text-fuchsia-100 text-[11px] font-extrabold truncate transition active:scale-95 shadow-[0_0_12px_rgba(217,70,239,0.35)]'
-        : bTier === 1
-          ? 'py-2 px-2 rounded-xl bg-rose-500/25 border border-rose-400/65 text-rose-200 text-[11px] font-extrabold truncate transition active:scale-95 shadow-[0_0_12px_rgba(244,63,94,0.35)]'
-          : 'py-2 px-2 rounded-xl bg-xian-850 hover:bg-xian-800 border border-slate-700 text-slate-300 text-[11px] font-bold truncate transition active:scale-95';
+    DOM.burnStonesBtn.textContent = bTier > 0
+      ? (burnWaiting ? `⏳ ${bCfg.short}·待石(${fmt(burnCost)})` : `🔥 ${bCfg.short}(${fmt(burnCost)})`)
+      : '🔥 燃石: 关';
+    DOM.burnStonesBtn.className = burnWaiting
+      ? 'py-2 px-2 rounded-xl bg-amber-950/60 border border-dashed border-amber-400/70 text-amber-200 text-[11px] font-bold truncate transition active:scale-95'
+      : bTier === 3
+        ? 'py-2 px-2 rounded-xl bg-gradient-to-r from-rose-600/35 to-amber-500/30 border border-amber-300/80 text-amber-100 text-[11px] font-black truncate transition active:scale-95 shadow-[0_0_14px_rgba(251,191,36,0.4)]'
+        : bTier === 2
+          ? 'py-2 px-2 rounded-xl bg-fuchsia-500/25 border border-fuchsia-400/70 text-fuchsia-100 text-[11px] font-extrabold truncate transition active:scale-95 shadow-[0_0_12px_rgba(217,70,239,0.35)]'
+          : bTier === 1
+            ? 'py-2 px-2 rounded-xl bg-rose-500/25 border border-rose-400/65 text-rose-200 text-[11px] font-extrabold truncate transition active:scale-95 shadow-[0_0_12px_rgba(244,63,94,0.35)]'
+            : 'py-2 px-2 rounded-xl bg-xian-850 hover:bg-xian-800 border border-slate-700 text-slate-300 text-[11px] font-bold truncate transition active:scale-95';
   }
 
   const nextMajorR = Math.max(4, state.realmIdx + 1);
@@ -1541,14 +1546,14 @@ function flushHUD() {
   if (textCache.thunderArray !== taKey && DOM.thunderArrayBtn) {
     textCache.thunderArray = taKey;
     if (inDebt) {
-      DOM.thunderArrayBtn.textContent = '🔒 负债中 · 避雷阵已锁（还清灵石解锁）';
-      DOM.thunderArrayBtn.className = 'col-span-2 py-2 px-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300 text-[11px] font-bold truncate transition';
+      DOM.thunderArrayBtn.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="text-xs sm:text-sm font-black">🔒 渡劫避雷阵 · 负债锁定</span><span class="px-2 py-0.5 rounded-full bg-rose-500/30 text-[10px] font-mono">还清灵石解锁</span></div>`;
+      DOM.thunderArrayBtn.className = 'col-span-2 py-3 px-3.5 rounded-2xl bg-rose-950/75 border-2 border-rose-500/65 text-rose-200 text-left transition';
     } else if (state.useThunderArray) {
-      DOM.thunderArrayBtn.textContent = `⚡ 渡劫避雷阵: 开（渡劫扣 ${taRatioPct}% / ${fmt(taCost)} 灵石 · 可倒欠）`;
-      DOM.thunderArrayBtn.className = 'col-span-2 py-2 px-2.5 rounded-xl bg-purple-500/25 border border-purple-300/75 text-purple-100 text-[11px] font-extrabold truncate transition active:scale-95 shadow-[0_0_12px_rgba(168,85,247,0.35)]';
+      DOM.thunderArrayBtn.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="text-xs sm:text-sm font-black text-amber-200">⚡ 渡劫避雷阵：已开启</span><span class="px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/60 text-amber-100 text-[10px] font-mono font-bold">扣 ${taRatioPct}% (${fmt(taCost)})</span></div><div class="text-[11px] text-purple-100/90 mt-1">大境渡劫/飞升生效：失败损半 · 成功额外 +10% 修为（可倒欠灵石）</div>`;
+      DOM.thunderArrayBtn.className = 'col-span-2 py-3 px-3.5 rounded-2xl bg-gradient-to-r from-purple-700/55 via-fuchsia-700/45 to-amber-600/40 border-2 border-amber-300 text-white text-left transition active:scale-[0.98] shadow-[0_0_20px_rgba(192,132,252,0.45)]';
     } else {
-      DOM.thunderArrayBtn.textContent = `⚡ 渡劫避雷阵: 关（渡劫扣 ${taRatioPct}% 灵石 · 失败损半/成功+10%修为）`;
-      DOM.thunderArrayBtn.className = 'col-span-2 py-2 px-2.5 rounded-xl bg-xian-850 hover:bg-xian-800 border border-slate-700 text-slate-300 text-[11px] font-bold truncate transition active:scale-95';
+      DOM.thunderArrayBtn.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="text-xs sm:text-sm font-black text-purple-100">⚡ 渡劫避雷阵：已关闭</span><span class="px-2 py-0.5 rounded-full bg-purple-500/25 border border-purple-400/50 text-purple-200 text-[10px] font-mono font-bold">渡劫扣 ${taRatioPct}% 灵石</span></div><div class="text-[11px] text-slate-300 mt-1">点击开启：渡劫失败损耗减半 / 成功额外 +10% 新境修为</div>`;
+      DOM.thunderArrayBtn.className = 'col-span-2 py-3 px-3.5 rounded-2xl bg-gradient-to-r from-purple-950/75 via-xian-850 to-indigo-950/75 hover:brightness-115 border-2 border-purple-400/60 text-purple-100 text-left transition active:scale-[0.98] shadow-[0_0_14px_rgba(168,85,247,0.22)]';
     }
   }
 

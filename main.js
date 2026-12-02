@@ -302,10 +302,6 @@ if (DOM.jadeGuardBtn) {
 }
 if (DOM.burnStonesBtn) {
   DOM.burnStonesBtn.onclick = () => {
-    if (state.stones <= 0 && (state.burnTier || 0) === 0) {
-      showToast('⚠️ 灵石不足或处于负债状态，无法开启燃石修炼！', 'rose');
-      return;
-    }
     const nextTier = ((state.burnTier || 0) + 1) % 4;
     state.burnTier = nextTier;
     state.burnStones = nextTier > 0;
