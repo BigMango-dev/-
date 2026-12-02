@@ -321,7 +321,7 @@ const PILLS = [
 
 // 轮回神通（消耗轮回道果，永久保留；宿慧觉醒与聚宝仙瞳享独立乘区！）
 const KARMA_PERKS = [
-  { id: 'k_qi',    name: '宿慧觉醒', baseCost: 1, scale: 1.20, maxLv: 100, desc: '每级永久 +50% 基础修为，并额外提供 +12% 独立修为乘区（最高 100 级，满级 13x 独立乘区！）。' },
+  { id: 'k_qi',    name: '宿慧觉醒', baseCost: 1, scale: 1.20, maxLv: 100, desc: '每级永久 +35% 基础修为，并额外提供 +3% 独立修为乘区（最高 100 级，满级 4.0x 独立乘区）。' },
   { id: 'k_stone', name: '聚宝仙瞳', baseCost: 1, scale: 1.20, maxLv: 100, desc: '每级永久 +50% 基础灵石，并额外提供 +10% 独立灵石乘区（最高 100 级，满级 11x 独立乘区！）。' },
   { id: 'k_speed', name: '缩地成寸', baseCost: 15, scale: 2.85, maxLv: 10, desc: '永久缩减吐纳调息 -0.20s，并降低调息下限 -0.04s（满级共减 2.00s，最低 0.20s）。' },
   { id: 'k_jade',  name: '仙缘庇佑', baseCost: 2, scale: 1.32, maxLv: 60,  desc: '永久 +25% 仙玉获取与机缘秘宝掉率（最高 60 级）。' },

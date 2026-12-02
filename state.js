@@ -787,8 +787,8 @@ function getQiMultiplier() {
   const petB = getPetBonuses();
   const relB = getRelicBonuses();
   const kQiLv = state.karmaPerks.k_qi || 0;
-  const karmaQiMult = 1 + kQiLv * 0.12;
-  const linearPerm = 1 + state.prestige * 0.20 + kQiLv * 0.50 + pb.qi + petB.qi + relB.qiAdd + getVeinBonuses().qi + getJadeSanctuaryBonuses().qi;
+  const karmaQiMult = 1 + kQiLv * 0.03;
+  const linearPerm = 1 + state.prestige * 0.20 + kQiLv * 0.35 + pb.qi + petB.qi + relB.qiAdd + getVeinBonuses().qi + getJadeSanctuaryBonuses().qi;
   const ascendMult = getCurrentAscensionStats().qiMult;
   return art.qiMult * (pill ? pill.qiMult : 1) * linearPerm * karmaQiMult * ascendMult * relB.qiMult * pb.qiMult * getActiveEventQiMult();
 }
