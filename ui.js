@@ -1448,9 +1448,11 @@ function flushHUD() {
     const pctStr = `${(getBreakthroughChance() * 100).toFixed(1)}%`;
     const hasRescue = isThunder && (state.tribFailStreak || 0) >= 3;
     const qtePct = hasRescue ? `${(getTribulationQteConfig(state.realmIdx + 1, state.tribFailStreak).maxBonus * 100).toFixed(1)}%` : '';
+    const minorBonus = !isNextMajor ? getMinorBreakthroughFailBonus() : 0;
+    const minorBonusTag = minorBonus > 0 ? ` · 感悟+${(minorBonus * 100).toFixed(1)}%` : '';
     DOM.btTopBtn.textContent = hasRescue
       ? `🔥 逆天抗劫 (${pctStr}+${qtePct})`
-      : (isThunder ? `🌩️ 渡雷劫 (${pctStr})` : (isNextMajor ? `🌟 突破大境 (${pctStr})` : `⚡ 突破 (${pctStr})`));
+      : (isThunder ? `🌩️ 渡雷劫 (${pctStr})` : (isNextMajor ? `🌟 突破大境 (${pctStr})` : `⚡ 突破 (${pctStr}${minorBonus > 0 ? '✨' : ''})`));
     DOM.btTopBtn.className = 'px-3.5 sm:px-5 py-2 rounded-xl font-black text-xs sm:text-sm tracking-wide transition shrink-0 bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 text-slate-950 border border-amber-200 breakthrough-ready-pulse';
     DOM.btCardText.textContent = hasRescue
       ? `🔥 连败${state.tribFailStreak}次触发！点击开启10秒狂点抗劫「${getTribulationName(state.realmIdx + 1)}」(最高+${qtePct})`
@@ -1458,7 +1460,7 @@ function flushHUD() {
         ? `渡「${getTribulationName(state.realmIdx + 1)}」· 成功率 ${pctStr}`
         : (isNextMajor
           ? `冲击「${getRealmByIdx(state.realmIdx + 1).name}」· 成功率 ${pctStr}`
-          : `突破至「${getNextRealmLabel()}」· 成功率 ${pctStr}`));
+          : `突破至「${getNextRealmLabel()}」· 成功率 ${pctStr}${minorBonusTag}`));
     DOM.dockBreakBtn.className = 'col-span-5 min-h-[48px] py-2 px-2 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1 breakthrough-ready-pulse';
   } else {
     DOM.btTopBtn.textContent = isAtSupremePeak() ? '👑 万界之巅' : '⚡ 突破境界';

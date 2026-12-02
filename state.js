@@ -51,6 +51,7 @@ function defaultState() {
     activeBuffs: [],
     btPity: 0,          // 当前瓶颈破境感悟保底（失败累积，成功后清零）
     tribFailStreak: 0,  // 连续渡雷劫失败次数（满3次触发10秒狂点抗劫）
+    minorFailStreak: 0, // 连续突破小境界失败次数（满3次自动附加感悟加成，无需狂点）
     useJadeGuard: false,// 是否启用仙玉护道
     autoMeditate: false,
     autoBreakthrough: false,
@@ -121,6 +122,7 @@ function mergeState(parsed) {
     karmaPerks: sanitizeMap(p.karmaPerks, def.karmaPerks),
     btPity: safeNum(p.btPity, 0, 0),
     tribFailStreak: Math.floor(safeNum(p.tribFailStreak, 0, 0)),
+    minorFailStreak: Math.floor(safeNum(p.minorFailStreak, 0, 0)),
     useJadeGuard: Boolean(p.useJadeGuard),
     autoBreakthrough: Boolean(p.autoBreakthrough),
     pills: sanitizeMap(p.pills, Object.fromEntries(PILLS.map(x => [x.id, x.id === 'p_qi' ? 5 : 0]))),
@@ -315,10 +317,21 @@ function getBreakthroughChance() {
     }
   }
 
-  // 唯一破境概率加成来源：逆天体质（前六体小幅提升，最后三大终极圣体提升较多）
+  // 逆天体质破境概率加成（前六体小幅提升，最后三大终极圣体提升较多）
   chance += getPhysiqueBonuses().btAdd;
 
+  // 小境界连败感悟加成（连败 ≥ 3 次自动生效，数值曲线同狂点抗劫且随境界衰减，无需狂点）
+  if (state.subIdx < 3) {
+    chance += getMinorBreakthroughFailBonus();
+  }
+
   return Math.max(0.001, Math.min(1.0, chance));
+}
+
+function getMinorBreakthroughFailBonus(realmIdx = state.realmIdx, streak = state.minorFailStreak) {
+  const s = Math.floor(streak || 0);
+  if (s < 3) return 0;
+  return getTribulationQteConfig(Math.max(4, realmIdx || 0), s).maxBonus;
 }
 
 function getPendingAscensionStage() {
