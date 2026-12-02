@@ -41,6 +41,7 @@ function defaultState() {
     luckUpgrades: { lu_compass: 0, lu_eye: 0, lu_array: 0 },
     petLuckUpgrades: { plu_incense: 0, plu_bell: 0, plu_altar: 0 },
     veins: { v_qi: 0, v_pet: 0, v_luck: 0, v_stone: 0 },
+    jadeSanctuaries: { js_qi: 0, js_pet: 0, js_luck: 0, js_karma: 0 },
     burnStones: false,
     burnTier: 0,        // 0=关, 1=燃石, 2=焚脉, 3=燃界
     useThunderArray: false, // 渡劫避雷阵（允许透支灵石倒欠）
@@ -114,6 +115,7 @@ function mergeState(parsed) {
     luckUpgrades: sanitizeMap(p.luckUpgrades, def.luckUpgrades),
     petLuckUpgrades: sanitizeMap(p.petLuckUpgrades, def.petLuckUpgrades),
     veins: sanitizeMap(p.veins, def.veins),
+    jadeSanctuaries: sanitizeMap(p.jadeSanctuaries, def.jadeSanctuaries),
     burnTier: Math.min(3, Math.floor(safeNum(p.burnTier, p.burnStones ? 1 : 0, 0))),
     burnStones: (Math.min(3, Math.floor(safeNum(p.burnTier, p.burnStones ? 1 : 0, 0))) > 0),
     useThunderArray: Boolean(p.useThunderArray),
@@ -625,7 +627,7 @@ function getTreasureLuckMultiplier() {
   const pb = getPetBonuses();
   const rb = getRelicBonuses();
   const karmaLuck = (state.karmaPerks.k_luck || 0) * 0.25;
-  return 1 + upgLuck + pb.luck + rb.luckAdd + karmaLuck + getVeinBonuses().luck + getPhysiqueBonuses().luckAdd;
+  return 1 + upgLuck + pb.luck + rb.luckAdd + karmaLuck + getVeinBonuses().luck + getJadeSanctuaryBonuses().luck + getPhysiqueBonuses().luckAdd;
 }
 
 // 获取某个品阶当前的实时掉率
@@ -650,7 +652,7 @@ function getPetLuckMultiplier() {
   }
   const pb = getPetBonuses();
   const karmaLuck = (state.karmaPerks.k_luck || 0) * 0.25;
-  return 1 + upgLuck + pb.luck * 0.5 + karmaLuck + getVeinBonuses().luck + getPhysiqueBonuses().luckAdd * 0.6;
+  return 1 + upgLuck + pb.luck * 0.5 + karmaLuck + getVeinBonuses().luck + getJadeSanctuaryBonuses().luck + getPhysiqueBonuses().luckAdd * 0.6;
 }
 
 // 获取某个灵宠品阶的实时结缘概率
@@ -665,14 +667,25 @@ function getPetTierLiveRate(tierId) {
 
 
 
-// 汇总洞府灵脉建筑加成
+// 汇总洞府灵脉建筑加成（灵石扩建，轮回重置）
 function getVeinBonuses() {
   const v = state.veins || {};
   return {
-    qi: (v.v_qi || 0) * 0.10,
-    petExp: (v.v_pet || 0) * 0.08,
-    luck: (v.v_luck || 0) * 0.06,
-    stone: (v.v_stone || 0) * 0.12
+    qi: (v.v_qi || 0) * 0.35,
+    petExp: (v.v_pet || 0) * 0.12,
+    luck: (v.v_luck || 0) * 0.08,
+    stone: (v.v_stone || 0) * 0.40
+  };
+}
+
+// 汇总仙玉永久圣殿加成（仙玉扩建，轮回永久保留）
+function getJadeSanctuaryBonuses() {
+  const js = state.jadeSanctuaries || {};
+  return {
+    qi: (js.js_qi || 0) * 0.15,
+    petExp: (js.js_pet || 0) * 0.12,
+    luck: (js.js_luck || 0) * 0.10,
+    karma: (js.js_karma || 0) * 0.08
   };
 }
 
@@ -773,7 +786,7 @@ function getQiMultiplier() {
   const pb = getPhysiqueBonuses();
   const petB = getPetBonuses();
   const relB = getRelicBonuses();
-  const linearPerm = 1 + state.prestige * 0.20 + state.karmaPerks.k_qi * 0.25 + pb.qi + petB.qi + relB.qiAdd + getVeinBonuses().qi;
+  const linearPerm = 1 + state.prestige * 0.20 + state.karmaPerks.k_qi * 0.25 + pb.qi + petB.qi + relB.qiAdd + getVeinBonuses().qi + getJadeSanctuaryBonuses().qi;
   const ascendMult = getCurrentAscensionStats().qiMult;
   return art.qiMult * (pill ? pill.qiMult : 1) * linearPerm * ascendMult * relB.qiMult * pb.qiMult * getActiveEventQiMult();
 }
@@ -807,7 +820,7 @@ function getKarmaOnReincarnate(includePreview = false) {
   const rawBase = 4 * Math.pow(1.52, Math.max(0, state.realmIdx - 4)) * subMult * ascMult;
   const base = Math.floor(Math.min(1e280, Number.isFinite(rawBase) ? rawBase : 1e280));
   const perkKarmaMult = 1 + (state.karmaPerks.k_karma || 0) * 0.12;
-  const total = base * (1 + pb.karma + relB.karmaAdd) * pb.karmaMult * perkKarmaMult;
+  const total = base * (1 + pb.karma + relB.karmaAdd + getJadeSanctuaryBonuses().karma) * pb.karmaMult * perkKarmaMult;
   return Math.max(1, Math.floor(Math.min(1e300, Number.isFinite(total) ? total : 1e300)));
 }
 

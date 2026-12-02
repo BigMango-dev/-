@@ -422,12 +422,20 @@ const LUCK_UPGRADES = [
 ];
 
 
-// ==================== 洞府灵脉建设（超高上限灵石消耗黑洞，轮回重置） ====================
+// ==================== 洞府灵脉建设（修为/灵石无上限大幅降价；御兽/至宝保留上限与高门槛，轮回重置） ====================
 const VEIN_BUILDINGS = [
-  { id: 'v_qi',   name: '聚灵神塔', icon: '🗼', baseCost: 2000,  scale: 1.48, maxLv: 999, qiPerLv: 0.10, petExpPerLv: 0,    luckPerLv: 0,    btPerLv: 0,     desc: '汇聚八荒灵气，每级 +10% 吐纳修为（最高 999 级）。' },
-  { id: 'v_pet',  name: '御兽仙殿', icon: '🏛️', baseCost: 3500,  scale: 1.50, maxLv: 999, qiPerLv: 0,    petExpPerLv: 0.08, luckPerLv: 0,    btPerLv: 0,     desc: '滋养出战神兽，每级 +8% 出战灵宠经验获取（最高 999 级）。' },
-  { id: 'v_luck', name: '炼宝灵阁', icon: '🏯', baseCost: 5000,  scale: 1.55, maxLv: 999, qiPerLv: 0,    petExpPerLv: 0,    luckPerLv: 0.06, btPerLv: 0,     desc: '聚运纳宝，每级 +6% 至宝掉落与灵宠结缘概率（最高 999 级）。' },
-  { id: 'v_stone',name: '聚宝灵矿', icon: '⛏️', baseCost: 2500,  scale: 1.48, maxLv: 999, qiPerLv: 0,    petExpPerLv: 0,    luckPerLv: 0,    stonePerLv: 0.12, desc: '开采上古仙矿，每级 +12% 灵石产出（最高 999 级）。' }
+  { id: 'v_qi',   name: '聚灵神塔', icon: '🗼', baseCost: 500,  scale: 1.18, maxLv: Infinity, qiPerLv: 0.35, petExpPerLv: 0,    luckPerLv: 0,    btPerLv: 0,     desc: '汇聚八荒灵气，每级 +35% 吐纳修为（无等级上限，轮回重置）。' },
+  { id: 'v_pet',  name: '御兽仙殿', icon: '🏛️', baseCost: 2800, scale: 1.42, maxLv: 999,      qiPerLv: 0,    petExpPerLv: 0.12, luckPerLv: 0,    btPerLv: 0,     desc: '滋养出战神兽，每级 +12% 出战灵宠经验获取（最高 999 级，轮回重置）。' },
+  { id: 'v_luck', name: '炼宝灵阁', icon: '🏯', baseCost: 4000, scale: 1.46, maxLv: 999,      qiPerLv: 0,    petExpPerLv: 0,    luckPerLv: 0.08, btPerLv: 0,     desc: '聚运纳宝，每级 +8% 至宝掉落与灵宠结缘概率（最高 999 级，轮回重置）。' },
+  { id: 'v_stone',name: '聚宝灵矿', icon: '⛏️', baseCost: 600,  scale: 1.18, maxLv: Infinity, qiPerLv: 0,    petExpPerLv: 0,    luckPerLv: 0,    stonePerLv: 0.40, desc: '开采上古仙矿，每级 +40% 灵石产出（无等级上限，轮回重置）。' }
+];
+
+// ==================== 仙玉永久圣殿（消耗溢出的仙玉，轮回永久保留！） ====================
+const JADE_SANCTUARIES = [
+  { id: 'js_qi',    name: '仙元道塔', icon: '🛕', baseCost: 50,  scale: 1.28, maxLv: 200, qiPerLv: 0.15,    petExpPerLv: 0,    luckPerLv: 0,    karmaPerLv: 0,    desc: '以仙玉铸就永恒道塔，每级永久 +15% 吐纳修为（最高 200 级，轮回保留）。' },
+  { id: 'js_pet',   name: '鸿蒙灵池', icon: '🌊', baseCost: 60,  scale: 1.28, maxLv: 200, qiPerLv: 0,       petExpPerLv: 0.12, luckPerLv: 0,    karmaPerLv: 0,    desc: '引仙玉灵泉温养灵宠，每级永久 +12% 出战灵宠经验（最高 200 级，轮回保留）。' },
+  { id: 'js_luck',  name: '天机星台', icon: '🔭', baseCost: 80,  scale: 1.32, maxLv: 150, qiPerLv: 0,       petExpPerLv: 0,    luckPerLv: 0.10, karmaPerLv: 0,    desc: '观星卜卦汇聚诸天气运，每级永久 +10% 至宝与灵宠掉率（最高 150 级，轮回保留）。' },
+  { id: 'js_karma', name: '道果仙树', icon: '🌳', baseCost: 250, scale: 1.45, maxLv: 100, qiPerLv: 0,       petExpPerLv: 0,    luckPerLv: 0,    karmaPerLv: 0.08, desc: '以海量仙玉浇灌轮回神树，每级永久 +8% 轮回道果获取（最高 100 级，轮回保留）。' }
 ];
 
 

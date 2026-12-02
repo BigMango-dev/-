@@ -1588,23 +1588,25 @@ function flushHUD() {
 
 // 批量升级计算器 (x1 / x10 / xMax)
 function calcBulk(baseCost, scale, lv, maxLv, currency) {
-  const rem = Math.max(0, maxLv - lv);
+  const isInf = !Number.isFinite(maxLv);
+  const rem = isInf ? Infinity : Math.max(0, maxLv - lv);
   if (rem <= 0) return { count: 0, cost: 0, canBuy: false, maxed: true };
   const avail = Math.max(0, currency);
   if (buyMode === 'max') {
     let count = 0, total = 0, cur = lv;
-    while (cur < maxLv) {
+    while (cur < maxLv && count < 5000) {
       const step = Math.floor(baseCost * Math.pow(scale, cur));
+      if (!Number.isFinite(step) || step <= 0) break;
       if (total + step <= avail) { total += step; count++; cur++; }
       else break;
     }
     if (count === 0) return { count: 1, cost: Math.floor(baseCost * Math.pow(scale, lv)), canBuy: false, maxed: false };
     return { count, cost: total, canBuy: true, maxed: false };
   }
-  const want = buyMode === '10' ? Math.min(10, rem) : 1;
+  const want = buyMode === '10' ? (isInf ? 10 : Math.min(10, rem)) : 1;
   let total = 0;
   for (let i = 0; i < want; i++) total += Math.floor(baseCost * Math.pow(scale, lv + i));
-  return { count: want, cost: total, canBuy: avail >= total, maxed: false };
+  return { count: want, cost: total, canBuy: Number.isFinite(total) && avail >= total, maxed: false };
 }
 
 function renderBuyModeBar(extraHtml = '') {
@@ -1746,6 +1748,13 @@ function refreshAffordability() {
       btn.textContent = fmtBulkBtn(calc, '提升气运', unit);
     });
   } else if (activeTab === 'veins') {
+    DOM.tabArea.querySelectorAll('[data-js-buy]').forEach(btn => {
+      const b = JADE_SANCTUARIES.find(x => x.id === btn.dataset.jsBuy);
+      if (!b) return;
+      const calc = calcBulk(b.baseCost, b.scale, (state.jadeSanctuaries && state.jadeSanctuaries[b.id]) || 0, b.maxLv, state.jade);
+      btn.disabled = !calc.canBuy;
+      btn.textContent = fmtBulkBtn(calc, '筑造圣殿', '💎');
+    });
     DOM.tabArea.querySelectorAll('[data-vein-buy]').forEach(btn => {
       const b = VEIN_BUILDINGS.find(x => x.id === btn.dataset.veinBuy);
       if (!b) return;
@@ -2507,23 +2516,52 @@ function renderRelicsTab(container) {
 
 function renderVeinsTab(container) {
   const vb = getVeinBonuses();
-  const totalLv = VEIN_BUILDINGS.reduce((sum, b) => sum + ((state.veins && state.veins[b.id]) || 0), 0);
+  const jsb = getJadeSanctuaryBonuses();
+  const totalVeinLv = VEIN_BUILDINGS.reduce((sum, b) => sum + ((state.veins && state.veins[b.id]) || 0), 0);
+  const totalJsLv = JADE_SANCTUARIES.reduce((sum, b) => sum + ((state.jadeSanctuaries && state.jadeSanctuaries[b.id]) || 0), 0);
 
-  const cards = VEIN_BUILDINGS.map(b => {
+  const jsCards = JADE_SANCTUARIES.map(b => {
+    const lv = (state.jadeSanctuaries && state.jadeSanctuaries[b.id]) || 0;
+    const calc = calcBulk(b.baseCost, b.scale, lv, b.maxLv, state.jade);
+    let curStat = '';
+    if (b.qiPerLv)     curStat = `当前永久加成：+${fmt(Math.round(lv * b.qiPerLv * 100))}% 吐纳修为`;
+    if (b.petExpPerLv) curStat = `当前永久加成：+${fmt(Math.round(lv * b.petExpPerLv * 100))}% 出战灵宠经验`;
+    if (b.luckPerLv)   curStat = `当前永久加成：+${fmt(Math.round(lv * b.luckPerLv * 100))}% 至宝与灵宠掉率`;
+    if (b.karmaPerLv)  curStat = `当前永久加成：+${fmt(Math.round(lv * b.karmaPerLv * 100))}% 轮回道果获取`;
+
+    return `
+      <div class="p-3.5 rounded-xl bg-gradient-to-br from-emerald-950/55 via-xian-850 to-teal-950/45 border ${lv > 0 ? 'border-emerald-400/55 shadow' : 'border-emerald-500/25'} flex flex-col justify-between gap-3">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-black text-sm text-emerald-100">${b.icon} ${b.name}</span>
+            <span class="px-2 py-0.5 rounded-md bg-black/45 text-[11px] font-mono font-bold text-emerald-300">Lv.${lv}/${b.maxLv}</span>
+          </div>
+          <p class="text-xs text-slate-300 mt-1 leading-relaxed">${b.desc}</p>
+          <div class="text-[11px] font-mono font-bold text-amber-300 mt-2">${curStat}</div>
+        </div>
+        <button data-js-buy="${b.id}" ${calc.canBuy ? '' : 'disabled'} class="w-full py-2 px-3 rounded-xl font-extrabold text-xs transition active:scale-95 ${
+          calc.maxed ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 cursor-default'
+          : 'bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 disabled:bg-xian-950 disabled:from-xian-950 disabled:to-xian-950 disabled:text-slate-500 disabled:border disabled:border-slate-800 text-white'
+        }">${fmtBulkBtn(calc, '筑造圣殿', '💎')}</button>
+      </div>
+    `;
+  }).join('');
+
+  const veinCards = VEIN_BUILDINGS.map(b => {
     const lv = (state.veins && state.veins[b.id]) || 0;
     const calc = calcBulk(b.baseCost, b.scale, lv, b.maxLv, state.stones);
     let curStat = '';
-    if (b.qiPerLv)     curStat = `当前总加成：+${fmt(Math.round(lv * b.qiPerLv * 100))}% 修为`;
-    if (b.petExpPerLv) curStat = `当前总加成：+${fmt(Math.round(lv * b.petExpPerLv * 100))}% 出战灵宠经验`;
-    if (b.luckPerLv)   curStat = `当前总加成：+${fmt(Math.round(lv * b.luckPerLv * 100))}% 至宝与灵宠掉率`;
-    if (b.stonePerLv)  curStat = `当前总加成：+${fmt(Math.round(lv * b.stonePerLv * 100))}% 灵石产出`;
+    if (b.qiPerLv)     curStat = `当前本世加成：+${fmt(Math.round(lv * b.qiPerLv * 100))}% 修为`;
+    if (b.petExpPerLv) curStat = `当前本世加成：+${fmt(Math.round(lv * b.petExpPerLv * 100))}% 出战灵宠经验`;
+    if (b.luckPerLv)   curStat = `当前本世加成：+${fmt(Math.round(lv * b.luckPerLv * 100))}% 至宝与灵宠掉率`;
+    if (b.stonePerLv)  curStat = `当前本世加成：+${fmt(Math.round(lv * b.stonePerLv * 100))}% 灵石产出`;
 
     return `
       <div class="p-3.5 rounded-xl bg-xian-850 border ${lv > 0 ? 'border-amber-400/45 shadow' : 'border-slate-800'} flex flex-col justify-between gap-3">
         <div>
           <div class="flex items-center justify-between gap-2">
             <span class="font-black text-sm text-white">${b.icon} ${b.name}</span>
-            <span class="px-2 py-0.5 rounded-md bg-xian-950 text-[11px] font-mono font-bold text-amber-300">Lv.${lv}/${b.maxLv}</span>
+            <span class="px-2 py-0.5 rounded-md bg-xian-950 text-[11px] font-mono font-bold text-amber-300">Lv.${lv}${Number.isFinite(b.maxLv) ? '/' + b.maxLv : ' / ∞'}</span>
           </div>
           <p class="text-xs text-slate-400 mt-1 leading-relaxed">${b.desc}</p>
           <div class="text-[11px] font-mono font-bold text-emerald-300 mt-2">${curStat}</div>
@@ -2537,30 +2575,70 @@ function renderVeinsTab(container) {
   }).join('');
 
   container.innerHTML = `
-    <div class="space-y-4">
-      <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-teal-500/15 to-indigo-500/15 border border-amber-400/40 space-y-1.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="font-black text-sm text-amber-200">🏛️ 洞府灵脉建设（海量灵石专属归宿）</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-black/40 text-xs font-mono font-bold text-teal-300">灵脉总阶：${fmt(totalLv)} 级</span>
+    <div class="space-y-5">
+      ${renderBuyModeBar('<span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">圣殿与灵脉批量建造</span>')}
+
+      <!-- 💎 仙玉永久圣殿（轮回保留） -->
+      <div class="space-y-3">
+        <div class="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-cyan-500/15 border border-emerald-400/45 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-black text-sm text-emerald-200">💎 仙玉永久圣殿（消耗仙玉 · 轮回永久保留）</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-black/40 text-xs font-mono font-bold text-emerald-300">圣殿总阶：${fmt(totalJsLv)} 级</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            将盈余仙玉倾注于四大永恒圣殿，获得跨世永久保留的修为、灵宠经验、气运与轮回道果增幅！
+          </p>
+          <div class="flex flex-wrap gap-1.5 pt-1 text-[10px] font-mono">
+            <span class="px-2 py-0.5 rounded bg-teal-500/20 text-teal-200">+${fmt(Math.round(jsb.qi * 100))}% 修为</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200">+${fmt(Math.round(jsb.petExp * 100))}% 灵宠经验</span>
+            <span class="px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-200">+${fmt(Math.round(jsb.luck * 100))}% 掉率气运</span>
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200">+${fmt(Math.round(jsb.karma * 100))}% 轮回道果</span>
+          </div>
         </div>
-        <p class="text-xs text-slate-300 leading-relaxed">
-          将盈余灵石尽数灌注于洞府四大灵脉建筑，持续拔高修为、灵石产出、出战灵宠经验与寻宝结缘率（轮回转世时重置，可搭配洞府左侧「🔥 燃石修炼」双管齐下消耗灵石）。
-        </p>
-        <div class="flex flex-wrap gap-1.5 pt-1 text-[10px] font-mono">
-          <span class="px-2 py-0.5 rounded bg-teal-500/15 text-teal-300">+${fmt(Math.round(vb.qi * 100))}% 修为</span>
-          <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">+${fmt(Math.round(vb.petExp * 100))}% 灵宠经验</span>
-          <span class="px-2 py-0.5 rounded bg-fuchsia-500/15 text-fuchsia-300">+${fmt(Math.round(vb.luck * 100))}% 掉率气运</span>
-          <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">+${fmt(Math.round(vb.stone * 100))}% 灵石</span>
-        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${jsCards}</div>
       </div>
 
-      ${renderBuyModeBar('<span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">灵脉建筑批量扩建</span>')}
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${cards}</div>
+      <!-- 🪙 洞府灵脉建设（灵石扩建，轮回重置） -->
+      <div class="space-y-3 pt-3 border-t border-slate-800">
+        <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-teal-500/15 to-indigo-500/15 border border-amber-400/40 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-black text-sm text-amber-200">🏛️ 洞府灵脉建设（灵石扩建 · 轮回重置）</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-black/40 text-xs font-mono font-bold text-teal-300">灵脉总阶：${fmt(totalVeinLv)} 级</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            消耗灵石扩建洞府四大灵脉（已大幅降价并提升单级收益），快速拔高本世修为、灵石产出、灵宠经验与寻宝率。
+          </p>
+          <div class="flex flex-wrap gap-1.5 pt-1 text-[10px] font-mono">
+            <span class="px-2 py-0.5 rounded bg-teal-500/15 text-teal-300">+${fmt(Math.round(vb.qi * 100))}% 修为</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">+${fmt(Math.round(vb.petExp * 100))}% 灵宠经验</span>
+            <span class="px-2 py-0.5 rounded bg-fuchsia-500/15 text-fuchsia-300">+${fmt(Math.round(vb.luck * 100))}% 掉率气运</span>
+            <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">+${fmt(Math.round(vb.stone * 100))}% 灵石</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${veinCards}</div>
+      </div>
     </div>
   `;
 
   container.querySelectorAll('[data-buy-mode]').forEach(btn => {
     btn.onclick = () => { buyMode = btn.dataset.buyMode; renderActiveTab(); };
+  });
+  container.querySelectorAll('[data-js-buy]').forEach(btn => {
+    btn.onclick = () => {
+      const b = JADE_SANCTUARIES.find(x => x.id === btn.dataset.jsBuy);
+      if (!b) return;
+      const lv = (state.jadeSanctuaries && state.jadeSanctuaries[b.id]) || 0;
+      const calc = calcBulk(b.baseCost, b.scale, lv, b.maxLv, state.jade);
+      if (calc.canBuy && calc.count > 0) {
+        state.jade -= calc.cost;
+        if (!state.jadeSanctuaries) state.jadeSanctuaries = { js_qi: 0, js_pet: 0, js_luck: 0, js_karma: 0 };
+        state.jadeSanctuaries[b.id] = lv + calc.count;
+        saveGame(false);
+        hudDirty = true;
+        flushHUD();
+        renderActiveTab();
+      }
+    };
   });
   container.querySelectorAll('[data-vein-buy]').forEach(btn => {
     btn.onclick = () => {

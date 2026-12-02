@@ -401,7 +401,7 @@ function performMeditate(silent = false, batchScale = 1) {
 
   // 出战灵宠随吐纳获取经验（仅当前出战灵宠可获得经验，最高 100 级）
   if (state.activePet && (state.pets[state.activePet] || 0) > 0 && state.pets[state.activePet] < PET_MAX_LEVEL) {
-    const veinPetMult = 1 + getVeinBonuses().petExp;
+    const veinPetMult = 1 + getVeinBonuses().petExp + getJadeSanctuaryBonuses().petExp;
     const burnPetMult = activeBurnCfg.petMult;
     const petExpGain = Math.max(1, Math.round(
       (5 + state.realmIdx * 1.5) * (isCrit ? 1.35 : 1.0) * (pill ? 1.15 : 1.0) * (state.ascended ? 1.2 : 1.0) * veinPetMult * burnPetMult * (relB.petExpMult || 1) * (phB.petExpMult || 1) * scale
