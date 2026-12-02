@@ -2995,7 +2995,7 @@ function renderReincarnateTab(container) {
           const titleText = `⛩️ 飞升大道（${chainLabels.join(' → ')}）`;
           let subText = '';
           if (curT >= 3) {
-            subText = '👑 此世已完成全部三重飞升，永久享 5.0x 修为 / 5.5x 灵石 / 1.8x 仙玉 / +10% 暴击！';
+            const topAsc = ASCENSION_STAGES[ASCENSION_STAGES.length - 1]; subText = `👑 此世已完成全部三重飞升，永久享 ${topAsc.qiMult}x 修为 / ${topAsc.stoneMult}x 灵石 / ${topAsc.jadeMult}x 仙玉 / +${Math.round(topAsc.critAdd * 100)}% 暴击！`;
           } else {
             const nxt = ASCENSION_STAGES[curT];
             if (isStageRevealed(nxt)) {
