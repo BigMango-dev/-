@@ -302,12 +302,44 @@ if (DOM.jadeGuardBtn) {
 }
 if (DOM.burnStonesBtn) {
   DOM.burnStonesBtn.onclick = () => {
-    state.burnStones = !state.burnStones;
+    if (state.stones <= 0 && (state.burnTier || 0) === 0) {
+      showToast('⚠️ 灵石不足或处于负债状态，无法开启燃石修炼！', 'rose');
+      return;
+    }
+    const nextTier = ((state.burnTier || 0) + 1) % 4;
+    state.burnTier = nextTier;
+    state.burnStones = nextTier > 0;
     hudDirty = true;
     flushHUD();
-    showToast(state.burnStones
-      ? `🔥 已开启燃石修炼：每次吐纳燃烧 ${fmt(getBurnStoneCost())} 灵石，享 2.5x 修为 + 1.6x 灵宠经验！`
-      : '已关闭燃石修炼', state.burnStones ? 'fuchsia' : 'cyan');
+    const cfg = getBurnTierCfg(nextTier);
+    showToast(
+      nextTier > 0
+        ? `🔥 已切换至【${cfg.name}】(每次耗 ${fmt(getBurnStoneCost(nextTier))} 灵石)：${cfg.desc}`
+        : '已关闭燃石修炼',
+      nextTier === 3 ? 'amber' : nextTier > 0 ? 'fuchsia' : 'cyan'
+    );
+  };
+}
+if (DOM.thunderArrayBtn) {
+  DOM.thunderArrayBtn.onclick = () => {
+    if (state.stones < 0) {
+      state.useThunderArray = false;
+      hudDirty = true;
+      flushHUD();
+      showToast(`⚠️ 当前倒欠 ${fmt(-state.stones)} 灵石，还清债务前无法再次开启避雷阵！`, 'rose');
+      return;
+    }
+    state.useThunderArray = !state.useThunderArray;
+    hudDirty = true;
+    flushHUD();
+    const nextR = Math.max(4, state.realmIdx + 1);
+    const pct = Math.round(getThunderArrayRatio(nextR) * 100);
+    showToast(
+      state.useThunderArray
+        ? `⚡ 已开启渡劫避雷阵：大境渡劫/飞升扣 ${pct}% 灵石（可倒欠！负债禁止轮回），失败损半 / 成功额外 +10% 修为！`
+        : '已关闭渡劫避雷阵',
+      state.useThunderArray ? 'fuchsia' : 'cyan'
+    );
   };
 }
 DOM.sfxBtn.onclick = () => {

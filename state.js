@@ -42,6 +42,8 @@ function defaultState() {
     petLuckUpgrades: { plu_incense: 0, plu_bell: 0, plu_altar: 0 },
     veins: { v_qi: 0, v_pet: 0, v_luck: 0, v_stone: 0 },
     burnStones: false,
+    burnTier: 0,        // 0=关, 1=燃石, 2=焚脉, 3=燃界
+    useThunderArray: false, // 渡劫避雷阵（允许透支灵石倒欠）
     totalRelicsFound: 0,
     totalPetsFound: 0,
     karmaPerks: { k_qi: 0, k_stone: 0, k_speed: 0, k_jade: 0, k_luck: 0, k_karma: 0 },
@@ -86,7 +88,7 @@ function mergeState(parsed) {
   state = {
     ...def,
     ...p,
-    stones: safeNum(p.stones, 0, 0),
+    stones: safeNum(p.stones, 0, -1e300),
     jade: safeNum(p.jade, 0, 0),
     karma: safeNum(p.karma, 0, 0),
     prestige: Math.floor(safeNum(p.prestige, 0, 0)),
@@ -109,7 +111,9 @@ function mergeState(parsed) {
     luckUpgrades: sanitizeMap(p.luckUpgrades, def.luckUpgrades),
     petLuckUpgrades: sanitizeMap(p.petLuckUpgrades, def.petLuckUpgrades),
     veins: sanitizeMap(p.veins, def.veins),
-    burnStones: Boolean(p.burnStones),
+    burnTier: Math.min(3, Math.floor(safeNum(p.burnTier, p.burnStones ? 1 : 0, 0))),
+    burnStones: (Math.min(3, Math.floor(safeNum(p.burnTier, p.burnStones ? 1 : 0, 0))) > 0),
+    useThunderArray: Boolean(p.useThunderArray),
     totalRelicsFound: Math.floor(safeNum(p.totalRelicsFound, 0, 0)),
     totalPetsFound: Math.floor(safeNum(p.totalPetsFound, 0, 0)),
     karmaPerks: sanitizeMap(p.karmaPerks, def.karmaPerks),
@@ -171,7 +175,8 @@ function loadGame() {
 
 function fmt(n) {
   if (typeof n !== 'number' || Number.isNaN(n)) return '0';
-  if (!Number.isFinite(n)) return '∞';
+  if (!Number.isFinite(n)) return n < 0 ? '-∞' : '∞';
+  if (n < 0) return '-' + fmt(-n);
   if (n < 10000) return Math.floor(n).toLocaleString();
   const units = ['万', '亿', '兆', '京', '垓', '秭', '穰', '沟', '涧', '正', '载', '极', '恒沙', '阿僧', '那由', '不可', '无量', '大数'];
   let val = n;
@@ -642,13 +647,49 @@ function getVeinBonuses() {
   };
 }
 
-// 燃石修炼每次吐纳消耗的灵石（约为单次基础灵石产出的 2.4 倍，专治灵石溢出）
-function getBurnStoneCost() {
+function getBaseTickStone() {
   const world = getWorld();
   const realm = getRealm();
   const flat = getArtsFlatGains();
-  const baseTickStone = (6 * world.stoneMult + flat.stoneAdd) * realm.stoneBonus * 0.35 * getStoneMultiplier();
-  return Math.max(80, Math.round(baseTickStone * 2.4));
+  return Math.max(1, (6 * world.stoneMult + flat.stoneAdd) * realm.stoneBonus * 0.35 * getStoneMultiplier());
+}
+
+// 多档燃石修炼配置（二/三档带保底消耗，彻底堵死 1 灵石白嫖）
+const BURN_TIERS = [
+  { tier: 0, name: '关',   short: '关',   qiMult: 1.0, petMult: 1.0, extraRoll: 0, baseMult: 0,   pct: 0,    desc: '关闭燃石修炼' },
+  { tier: 1, name: '燃石', short: '燃石', qiMult: 2.5, petMult: 1.6, extraRoll: 0, baseMult: 2.5, pct: 0,    desc: '2.5x 修为、1.6x 灵宠经验（消耗 2.5x 基础单次灵石）' },
+  { tier: 2, name: '焚脉', short: '焚脉', qiMult: 5.0, petMult: 2.5, extraRoll: 0, baseMult: 8.0, pct: 0.05, desc: '5.0x 修为、2.5x 灵宠经验（消耗 max(8x基础, 持有5%)）' },
+  { tier: 3, name: '燃界', short: '燃界', qiMult: 9.0, petMult: 4.0, extraRoll: 1, baseMult: 20.0,pct: 0.15, desc: '9.0x 修为、4.0x 灵宠经验、+1次寻宝/结缘（消耗 max(20x基础, 持有15%)）' }
+];
+
+function getBurnTierCfg(tier = state.burnTier) {
+  const t = Math.min(3, Math.max(0, Math.floor(tier || 0)));
+  return BURN_TIERS[t] || BURN_TIERS[0];
+}
+
+function getBurnStoneCost(tier = state.burnTier) {
+  const cfg = getBurnTierCfg(tier);
+  if (cfg.tier <= 0) return 0;
+  const baseTick = getBaseTickStone();
+  const floorCost = Math.max(cfg.tier === 1 ? 80 : cfg.tier === 2 ? 400 : 1500, Math.round(baseTick * cfg.baseMult));
+  const pctCost = cfg.pct > 0 ? Math.floor(Math.max(0, state.stones) * cfg.pct) : 0;
+  return Math.max(floorCost, pctCost);
+}
+
+// 渡劫避雷阵：随境界消耗 200% ~ 500% 当前灵石（带 50x 基础单次灵石保底，允许倒欠灵石！）
+function getThunderArrayRatio(targetRealmIdx = state.realmIdx + 1) {
+  const r = Math.max(4, Math.floor(targetRealmIdx || 4));
+  if (r >= 21) return 5.0; // 超脱/终极/无尽：500%
+  if (r >= 17) return 4.0; // 至高：400%
+  if (r >= 9)  return 3.0; // 仙界：300%
+  return 2.0;              // 人界（化神~渡劫）：200%
+}
+
+function getThunderArrayCost(targetRealmIdx = state.realmIdx + 1) {
+  const ratio = getThunderArrayRatio(targetRealmIdx);
+  const floorCost = Math.max(5000, Math.round(getBaseTickStone() * 50));
+  const pctCost = Math.floor(Math.max(0, state.stones) * ratio);
+  return Math.max(floorCost, pctCost);
 }
 
 function getQiMultiplier() {

@@ -37,6 +37,7 @@ const DOM = {
   autoBreakBtn: document.getElementById('btn-autobreak'),
   jadeGuardBtn: document.getElementById('btn-jade-guard'),
   burnStonesBtn: document.getElementById('btn-burn-stones'),
+  thunderArrayBtn: document.getElementById('btn-thunder-array'),
   chestCnt: document.getElementById('quick-chest-count'),
   chestDot: document.getElementById('chest-ready-dot'),
   prestigeDot: document.getElementById('prestige-ready-dot'),
@@ -1390,7 +1391,15 @@ function flushHUD() {
       DOM.ascendBadge.className = `px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold border shrink-0 ${stObj.badgeCls}`;
     }
   }
-  setText('stones', DOM.stones, fmt(state.stones));
+  const inDebt = state.stones < 0;
+  setText('stones', DOM.stones, inDebt ? `欠 ${fmt(state.stones)}` : fmt(state.stones));
+  if (textCache.inDebt !== inDebt && DOM.stones && DOM.stones.parentElement) {
+    textCache.inDebt = inDebt;
+    DOM.stones.className = inDebt ? 'text-rose-400 font-mono font-black' : 'text-amber-300 font-mono';
+    DOM.stones.parentElement.className = inDebt
+      ? 'flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-950/80 border border-rose-500/70 text-xs sm:text-sm font-extrabold'
+      : 'flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-xian-850 border border-amber-500/30 text-xs sm:text-sm font-extrabold';
+  }
   setText('jade', DOM.jade, fmt(state.jade));
   setText('karma', DOM.karma, fmt(state.karma));
   setText('cdStat', DOM.cdStat, getCooldownSeconds().toFixed(2) + 's');
@@ -1509,19 +1518,43 @@ function flushHUD() {
       : 'py-2 px-2 rounded-xl bg-xian-850 hover:bg-xian-800 border border-slate-700 text-slate-300 text-[11px] font-bold truncate transition active:scale-95';
   }
 
-  const burnCost = getBurnStoneCost();
-  const burnKey = `${state.burnStones}:${burnCost}`;
+  const bTier = state.burnTier || 0;
+  const bCfg = getBurnTierCfg(bTier);
+  const burnCost = getBurnStoneCost(bTier);
+  const burnKey = `${bTier}:${burnCost}`;
   if (textCache.burnStones !== burnKey && DOM.burnStonesBtn) {
     textCache.burnStones = burnKey;
-    DOM.burnStonesBtn.textContent = state.burnStones ? `🔥 燃石(${fmt(burnCost)})` : '🔥 燃石: 关';
-    DOM.burnStonesBtn.className = state.burnStones
-      ? 'py-2 px-2 rounded-xl bg-rose-500/25 border border-rose-400/65 text-rose-200 text-[11px] font-extrabold truncate transition active:scale-95 shadow-[0_0_12px_rgba(244,63,94,0.35)]'
-      : 'py-2 px-2 rounded-xl bg-xian-850 hover:bg-xian-800 border border-slate-700 text-slate-300 text-[11px] font-bold truncate transition active:scale-95';
+    DOM.burnStonesBtn.textContent = bTier > 0 ? `🔥 ${bCfg.short}(${fmt(burnCost)})` : '🔥 燃石: 关';
+    DOM.burnStonesBtn.className = bTier === 3
+      ? 'py-2 px-2 rounded-xl bg-gradient-to-r from-rose-600/35 to-amber-500/30 border border-amber-300/80 text-amber-100 text-[11px] font-black truncate transition active:scale-95 shadow-[0_0_14px_rgba(251,191,36,0.4)]'
+      : bTier === 2
+        ? 'py-2 px-2 rounded-xl bg-fuchsia-500/25 border border-fuchsia-400/70 text-fuchsia-100 text-[11px] font-extrabold truncate transition active:scale-95 shadow-[0_0_12px_rgba(217,70,239,0.35)]'
+        : bTier === 1
+          ? 'py-2 px-2 rounded-xl bg-rose-500/25 border border-rose-400/65 text-rose-200 text-[11px] font-extrabold truncate transition active:scale-95 shadow-[0_0_12px_rgba(244,63,94,0.35)]'
+          : 'py-2 px-2 rounded-xl bg-xian-850 hover:bg-xian-800 border border-slate-700 text-slate-300 text-[11px] font-bold truncate transition active:scale-95';
+  }
+
+  const nextMajorR = Math.max(4, state.realmIdx + 1);
+  const taRatioPct = Math.round(getThunderArrayRatio(nextMajorR) * 100);
+  const taCost = getThunderArrayCost(nextMajorR);
+  const taKey = `${state.useThunderArray}:${taRatioPct}:${taCost}:${inDebt}`;
+  if (textCache.thunderArray !== taKey && DOM.thunderArrayBtn) {
+    textCache.thunderArray = taKey;
+    if (inDebt) {
+      DOM.thunderArrayBtn.textContent = '🔒 负债中 · 避雷阵已锁（还清灵石解锁）';
+      DOM.thunderArrayBtn.className = 'col-span-2 py-2 px-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300 text-[11px] font-bold truncate transition';
+    } else if (state.useThunderArray) {
+      DOM.thunderArrayBtn.textContent = `⚡ 渡劫避雷阵: 开（渡劫扣 ${taRatioPct}% / ${fmt(taCost)} 灵石 · 可倒欠）`;
+      DOM.thunderArrayBtn.className = 'col-span-2 py-2 px-2.5 rounded-xl bg-purple-500/25 border border-purple-300/75 text-purple-100 text-[11px] font-extrabold truncate transition active:scale-95 shadow-[0_0_12px_rgba(168,85,247,0.35)]';
+    } else {
+      DOM.thunderArrayBtn.textContent = `⚡ 渡劫避雷阵: 关（渡劫扣 ${taRatioPct}% 灵石 · 失败损半/成功+10%修为）`;
+      DOM.thunderArrayBtn.className = 'col-span-2 py-2 px-2.5 rounded-xl bg-xian-850 hover:bg-xian-800 border border-slate-700 text-slate-300 text-[11px] font-bold truncate transition active:scale-95';
+    }
   }
 
   setText('chestCnt', DOM.chestCnt, fmt(state.chests));
   DOM.chestDot.classList.toggle('hidden', state.chests <= 0);
-  DOM.prestigeDot.classList.toggle('hidden', state.realmIdx < getReincarnateReqRealm(state.prestige));
+  DOM.prestigeDot.classList.toggle('hidden', state.stones < 0 || state.realmIdx < getReincarnateReqRealm(state.prestige));
   updateActiveBuffsBar();
   setText('physCnt', DOM.physiqueCnt, `体质 ${state.physiques.length}/${PHYSIQUES.length}`);
   setText('stoneM', DOM.stoneMult, `${fmt(getStoneMultiplier())}x 灵石`);
@@ -1548,11 +1581,12 @@ function flushHUD() {
 function calcBulk(baseCost, scale, lv, maxLv, currency) {
   const rem = Math.max(0, maxLv - lv);
   if (rem <= 0) return { count: 0, cost: 0, canBuy: false, maxed: true };
+  const avail = Math.max(0, currency);
   if (buyMode === 'max') {
     let count = 0, total = 0, cur = lv;
     while (cur < maxLv) {
       const step = Math.floor(baseCost * Math.pow(scale, cur));
-      if (total + step <= currency) { total += step; count++; cur++; }
+      if (total + step <= avail) { total += step; count++; cur++; }
       else break;
     }
     if (count === 0) return { count: 1, cost: Math.floor(baseCost * Math.pow(scale, lv)), canBuy: false, maxed: false };
@@ -1561,7 +1595,7 @@ function calcBulk(baseCost, scale, lv, maxLv, currency) {
   const want = buyMode === '10' ? Math.min(10, rem) : 1;
   let total = 0;
   for (let i = 0; i < want; i++) total += Math.floor(baseCost * Math.pow(scale, lv + i));
-  return { count: want, cost: total, canBuy: currency >= total, maxed: false };
+  return { count: want, cost: total, canBuy: avail >= total, maxed: false };
 }
 
 function renderBuyModeBar(extraHtml = '') {
@@ -1590,14 +1624,15 @@ function fmtBulkBtn(calc, prefix, unit) {
 let pillBuyMode = '20'; // '20' | '100' | '1000' | '10000' | '100000' | 'max'
 
 function calcPillBuy(pill, stones, mode = pillBuyMode) {
+  const avail = Math.max(0, stones);
   if (mode === 'max') {
-    const count = Math.floor(stones / pill.cost);
+    const count = Math.floor(avail / pill.cost);
     if (count <= 0) return { count: 1, cost: pill.cost, canBuy: false };
     return { count, cost: count * pill.cost, canBuy: true };
   }
   const count = Number(mode) || 20;
   const cost = count * pill.cost;
-  return { count, cost, canBuy: stones >= cost };
+  return { count, cost, canBuy: avail >= cost };
 }
 
 function fmtPillBuyBtn(calc, mode = pillBuyMode) {
@@ -2890,7 +2925,8 @@ function renderPhysiquesTab(container) {
 function renderReincarnateTab(container) {
   const reqReincIdx = getReincarnateReqRealm(state.prestige);
   const reqReincName = getRealmByIdx(reqReincIdx).name;
-  const canReinc = state.realmIdx >= reqReincIdx;
+  const inDebt = state.stones < 0;
+  const canReinc = state.realmIdx >= reqReincIdx && !inDebt;
   const gain = getKarmaOnReincarnate(false);
   const previewGain = getKarmaOnReincarnate(true);
   const ascendReady = canAscendNow();
@@ -2994,11 +3030,13 @@ function renderReincarnateTab(container) {
             <p class="text-xs text-slate-300 mt-0.5">本世需达到「<strong class="text-amber-300">${reqReincName}</strong>」方可轮回（门槛随世数递增，化神期起可预览当前境界道果）。当前已享永久 <strong class="text-teal-300">+${state.prestige * 20}% 修为</strong> 与 <strong class="text-amber-300">+${state.prestige * 25}% 灵石</strong>。</p>
           </div>
           <button id="btn-tab-reincarnate" ${canReinc ? '' : 'disabled'} class="px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-white disabled:bg-xian-950 disabled:from-xian-950 disabled:to-xian-950 disabled:text-slate-400 transition active:scale-95">
-            ${canReinc
-              ? `🔄 轮回转世 (+${fmt(gain)} 道果)`
-              : (previewGain > 0
-                  ? `🔒 当前境界可获 +${fmt(previewGain)} 道果（需达${reqReincName}）`
-                  : `🔒 需达${reqReincName}方可轮回`)}
+            ${inDebt
+              ? `🔒 灵石负债 (${fmt(state.stones)}) · 还清债务方可轮回`
+              : (canReinc
+                  ? `🔄 轮回转世 (+${fmt(gain)} 道果)`
+                  : (previewGain > 0
+                      ? `🔒 当前境界可获 +${fmt(previewGain)} 道果（需达${reqReincName}）`
+                      : `🔒 需达${reqReincName}方可轮回`))}
           </button>
         </div>
       </div>

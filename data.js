@@ -154,25 +154,25 @@ const PHYSIQUES = [
 
 // 15 大游历界域（人界6域 + 仙界6域 + 超脱3域 — 每两个大境界必开新界域！）
 const WORLDS = [
-  // 人界六域 (reqAscendTier: 0)
+  // 人界六域 (reqAscendTier: 0；前3域保持亲民，后3域起传送阵大提价 100x 且灵气/秘宝产出同步提升)
   { id: 'w_cangwu',   tier: '人界', name: '苍梧大陆', icon: '⛰️', reqRealm: 0,  reqAscendTier: 0, travelCost: 0,       stoneMult: 1,       qiBase: 8,       chestRate: 0.04,  gradient: 'linear-gradient(135deg, #0f766e, #0f172a)', desc: '灵脉初显的人界古陆，山川秀丽，最宜初入仙途者引气入体。' },
   { id: 'w_yunmeng',  tier: '人界', name: '云梦泽',   icon: '🌫️', reqRealm: 1,  reqAscendTier: 0, travelCost: 8000,    stoneMult: 3.5,     qiBase: 18,      chestRate: 0.045, gradient: 'linear-gradient(135deg, #0284c7, #1e1b4b)', desc: '烟波浩渺的灵雾大泽，灵石矿脉丰饶，筑基修士趋之若鹜。' },
   { id: 'w_qingqiu',  tier: '人界', name: '青丘仙境', icon: '🌸', reqRealm: 2,  reqAscendTier: 0, travelCost: 90000,   stoneMult: 13,      qiBase: 42,      chestRate: 0.05,  gradient: 'linear-gradient(135deg, #be185d, #1e1b4b)', desc: '桃花漫天的上古妖灵福地，藏有无数金丹灵果与秘宝。' },
-  { id: 'w_qixia',    tier: '人界', name: '栖霞大陆', icon: '🌅', reqRealm: 4,  reqAscendTier: 0, travelCost: 8.5e6,   stoneMult: 55,      qiBase: 240,     chestRate: 0.055, gradient: 'linear-gradient(135deg, #c2410c, #1c1917)', desc: '晚霞长明、紫气东来，化神大能在此感悟法则、开宗立派。' },
-  { id: 'w_kunlun',   tier: '人界', name: '昆仑神州', icon: '🏔️', reqRealm: 6,  reqAscendTier: 0, travelCost: 3.2e8,   stoneMult: 260,     qiBase: 1400,    chestRate: 0.06,  gradient: 'linear-gradient(135deg, #1d4ed8, #090d16)', desc: '人界万山之祖，龙脉汇聚之地，乃合体大乘修士闭关圣地。' },
-  { id: 'w_guixu',    tier: '人界', name: '归墟大陆', icon: '🌊', reqRealm: 8,  reqAscendTier: 0, travelCost: 1.5e10,  stoneMult: 1400,    qiBase: 8500,    chestRate: 0.065, gradient: 'linear-gradient(135deg, #4338ca, #09090b)', desc: '四海尽头、天劫汇聚之地，渡劫强者于此静候天门大开。' },
+  { id: 'w_qixia',    tier: '人界', name: '栖霞大陆', icon: '🌅', reqRealm: 4,  reqAscendTier: 0, travelCost: 8.5e8,   stoneMult: 75,      qiBase: 340,     chestRate: 0.065, gradient: 'linear-gradient(135deg, #c2410c, #1c1917)', desc: '晚霞长明、紫气东来，化神大能在此感悟法则、开宗立派。' },
+  { id: 'w_kunlun',   tier: '人界', name: '昆仑神州', icon: '🏔️', reqRealm: 6,  reqAscendTier: 0, travelCost: 3.2e10,  stoneMult: 360,     qiBase: 2000,    chestRate: 0.07,  gradient: 'linear-gradient(135deg, #1d4ed8, #090d16)', desc: '人界万山之祖，龙脉汇聚之地，乃合体大乘修士闭关圣地。' },
+  { id: 'w_guixu',    tier: '人界', name: '归墟大陆', icon: '🌊', reqRealm: 8,  reqAscendTier: 0, travelCost: 1.5e12,  stoneMult: 2000,    qiBase: 12500,   chestRate: 0.075, gradient: 'linear-gradient(135deg, #4338ca, #09090b)', desc: '四海尽头、天劫汇聚之地，渡劫强者于此静候天门大开。' },
   // 仙界四域 (reqAscendTier: 1 — 需一重飞升仙界)
-  { id: 'w_penglai',  tier: '仙界', name: '蓬莱仙域', icon: '🏝️', reqRealm: 9,  reqAscendTier: 1, travelCost: 1.8e11,  stoneMult: 8000,    qiBase: 45000,   chestRate: 0.07,  gradient: 'linear-gradient(135deg, #0d9488, #312e81)', desc: '仙界初入之境，仙鹤齐鸣，仙灵之气浓稠如雾。' },
-  { id: 'w_qionghua', tier: '仙界', name: '琼华仙域', icon: '🏯', reqRealm: 11, reqAscendTier: 1, travelCost: 6.5e12,  stoneMult: 48000,   qiBase: 280000,  chestRate: 0.075, gradient: 'linear-gradient(135deg, #7c3aed, #1e1b4b)', desc: '琼楼玉宇悬浮九霄，天仙真仙云集论道之所。' },
-  { id: 'w_ziwei',    tier: '仙界', name: '紫微星域', icon: '✨', reqRealm: 13, reqAscendTier: 1, travelCost: 2.2e14,  stoneMult: 3.0e5,   qiBase: 1.8e6,   chestRate: 0.08,  gradient: 'linear-gradient(135deg, #6d28d9, #09090b)', desc: '群星拱卫帝星，玄仙金仙汲取星辰本源之地。' },
-  { id: 'w_honghuang',tier: '仙界', name: '洪荒古陆', icon: '🐉', reqRealm: 15, reqAscendTier: 1, travelCost: 8.5e15,  stoneMult: 2.0e6,   qiBase: 1.2e7,   chestRate: 0.085, gradient: 'linear-gradient(135deg, #b45309, #1c1917)', desc: '上古神兽遗迹遍布，太乙与大罗金仙争锋之古陆。' },
+  { id: 'w_penglai',  tier: '仙界', name: '蓬莱仙域', icon: '🏝️', reqRealm: 9,  reqAscendTier: 1, travelCost: 1.8e13,  stoneMult: 11500,   qiBase: 65000,   chestRate: 0.08,  gradient: 'linear-gradient(135deg, #0d9488, #312e81)', desc: '仙界初入之境，仙鹤齐鸣，仙灵之气浓稠如雾。' },
+  { id: 'w_qionghua', tier: '仙界', name: '琼华仙域', icon: '🏯', reqRealm: 11, reqAscendTier: 1, travelCost: 6.5e14,  stoneMult: 70000,   qiBase: 410000,  chestRate: 0.085, gradient: 'linear-gradient(135deg, #7c3aed, #1e1b4b)', desc: '琼楼玉宇悬浮九霄，天仙真仙云集论道之所。' },
+  { id: 'w_ziwei',    tier: '仙界', name: '紫微星域', icon: '✨', reqRealm: 13, reqAscendTier: 1, travelCost: 2.6e16,  stoneMult: 4.5e5,   qiBase: 2.7e6,   chestRate: 0.09,  gradient: 'linear-gradient(135deg, #6d28d9, #09090b)', desc: '群星拱卫帝星，玄仙金仙汲取星辰本源之地。' },
+  { id: 'w_honghuang',tier: '仙界', name: '洪荒古陆', icon: '🐉', reqRealm: 15, reqAscendTier: 1, travelCost: 1.1e18,  stoneMult: 3.1e6,   qiBase: 1.85e7,  chestRate: 0.095, gradient: 'linear-gradient(135deg, #b45309, #1c1917)', desc: '上古神兽遗迹遍布，太乙与大罗金仙争锋之古陆。' },
   // 至高二域 (reqAscendTier: 2 — 需二重飞升至高界)
-  { id: 'w_xiuluo',   tier: '至高', name: '修罗血域', icon: '🔥', reqRealm: 17, reqAscendTier: 2, travelCost: 4.5e17,  stoneMult: 1.5e7,   qiBase: 8.5e7,   chestRate: 0.09,  gradient: 'linear-gradient(135deg, #991b1b, #09090b)', desc: '杀伐法则弥漫的至高凶域，唯准圣圣人可在此掠夺无尽资源。' },
-  { id: 'w_taichu',   tier: '至高', name: '太初界域', icon: '🌀', reqRealm: 19, reqAscendTier: 2, travelCost: 2.8e19,  stoneMult: 1.2e8,   qiBase: 6.5e8,   chestRate: 0.10,  gradient: 'linear-gradient(135deg, #9333ea, #0284c7, #09090b)', desc: '混沌初开之地，鸿蒙紫气升腾，道祖与界尊俯瞰诸天之巅。' },
+  { id: 'w_xiuluo',   tier: '至高', name: '修罗血域', icon: '🔥', reqRealm: 17, reqAscendTier: 2, travelCost: 6.8e19,  stoneMult: 2.4e7,   qiBase: 1.35e8,  chestRate: 0.105, gradient: 'linear-gradient(135deg, #991b1b, #09090b)', desc: '杀伐法则弥漫的至高凶域，唯准圣圣人可在此掠夺无尽资源。' },
+  { id: 'w_taichu',   tier: '至高', name: '太初界域', icon: '🌀', reqRealm: 19, reqAscendTier: 2, travelCost: 4.5e21,  stoneMult: 2.0e8,   qiBase: 1.05e9,  chestRate: 0.115, gradient: 'linear-gradient(135deg, #9333ea, #0284c7, #09090b)', desc: '混沌初开之地，鸿蒙紫气升腾，道祖与界尊俯瞰诸天之巅。' },
   // 超脱三域 (reqAscendTier: 3 — 需三重飞升超脱诸天)
-  { id: 'w_zhouhai',  tier: '超脱', name: '宙海星渊', icon: '🌌', reqRealm: 21, reqAscendTier: 3, travelCost: 2.5e21,  stoneMult: 1.2e9,   qiBase: 6.0e9,   chestRate: 0.11,  gradient: 'linear-gradient(135deg, #1d4ed8, #7e22ce, #09090b)', desc: '亿万宇宙生灭沉浮的无垠宙海，宙尊与祭道强者纵横之所。' },
-  { id: 'w_wuji',     tier: '超脱', name: '无极虚空', icon: '☯️', reqRealm: 23, reqAscendTier: 3, travelCost: 2.8e23,  stoneMult: 1.4e10,  qiBase: 6.5e10,  chestRate: 0.12,  gradient: 'linear-gradient(135deg, #0f766e, #a21caf, #09090b)', desc: '太极未分、无形无象之虚空，无极与彼岸大能于此重演大道。' },
-  { id: 'w_wangu',    tier: '终极', name: '万古彼岸', icon: '👑', reqRealm: 25, reqAscendTier: 3, travelCost: 3.5e25,  stoneMult: 1.8e11,  qiBase: 8.5e11,  chestRate: 0.14,  gradient: 'linear-gradient(135deg, #d97706, #9333ea, #0284c7)', desc: '时光尽头、因果之外的终极圣土，唯万古唯一与创世大天尊可踏足！' }
+  { id: 'w_zhouhai',  tier: '超脱', name: '宙海星渊', icon: '🌌', reqRealm: 21, reqAscendTier: 3, travelCost: 4.5e23,  stoneMult: 2.1e9,   qiBase: 1.0e10,  chestRate: 0.125, gradient: 'linear-gradient(135deg, #1d4ed8, #7e22ce, #09090b)', desc: '亿万宇宙生灭沉浮的无垠宙海，宙尊与祭道强者纵横之所。' },
+  { id: 'w_wuji',     tier: '超脱', name: '无极虚空', icon: '☯️', reqRealm: 23, reqAscendTier: 3, travelCost: 5.3e25,  stoneMult: 2.5e10,  qiBase: 1.15e11, chestRate: 0.135, gradient: 'linear-gradient(135deg, #0f766e, #a21caf, #09090b)', desc: '太极未分、无形无象之虚空，无极与彼岸大能于此重演大道。' },
+  { id: 'w_wangu',    tier: '终极', name: '万古彼岸', icon: '👑', reqRealm: 25, reqAscendTier: 3, travelCost: 7.0e27,  stoneMult: 3.3e11,  qiBase: 1.55e12, chestRate: 0.16,  gradient: 'linear-gradient(135deg, #d97706, #9333ea, #0284c7)', desc: '时光尽头、因果之外的终极圣土，唯万古唯一与创世大天尊可踏足！' }
 ];
 
 // ==================== 三重飞升配置（仙界 -> 至高 -> 超脱，每重飞升均有专属特别事件与永久蜕变！） ====================
@@ -264,15 +264,15 @@ const ARTIFACTS = [
   { id: 'art_5',   name: '乾坤阴阳镜',     reqRealm: 4,  cost: 4.2e6,  qiMult: 10.0,   stoneMult: 9.5,    cdCut: 0.30 },
   { id: 'art_6',   name: '九霄雷神戟',     reqRealm: 6,  cost: 1.4e8,  qiMult: 18.0,   stoneMult: 17.0,   cdCut: 0.38 },
   { id: 'art_7',   name: '诛仙古剑',       reqRealm: 8,  cost: 5.5e9,  qiMult: 34.0,   stoneMult: 32.0,   cdCut: 0.46 },
-  { id: 'art_8',   name: '太极仙图',       reqRealm: 10, cost: 2.8e11, qiMult: 68.0,   stoneMult: 64.0,   cdCut: 0.54 },
-  { id: 'art_8b',  name: '紫微星辰剑',     reqRealm: 12, cost: 8.5e12, qiMult: 115.0,  stoneMult: 108.0,  cdCut: 0.58 },
-  { id: 'art_9',   name: '东皇混沌钟',     reqRealm: 14, cost: 2.5e14, qiMult: 200.0,  stoneMult: 185.0,  cdCut: 0.63 },
-  { id: 'art_10',  name: '开天盘古斧',     reqRealm: 16, cost: 8.0e15, qiMult: 380.0,  stoneMult: 350.0,  cdCut: 0.70 },
-  { id: 'art_10b', name: '混元灭世枪',     reqRealm: 18, cost: 3.0e17, qiMult: 720.0,  stoneMult: 660.0,  cdCut: 0.76 },
-  { id: 'art_11',  name: '鸿蒙造化玉',     reqRealm: 20, cost: 1.2e19, qiMult: 1400.0, stoneMult: 1280.0, cdCut: 0.82 },
-  { id: 'art_12',  name: '祭道斩天刃',     reqRealm: 22, cost: 6.5e20, qiMult: 2800.0, stoneMult: 2500.0, cdCut: 0.88 },
-  { id: 'art_13',  name: '彼岸渡世舟',     reqRealm: 24, cost: 4.5e22, qiMult: 5800.0, stoneMult: 5200.0, cdCut: 0.94 },
-  { id: 'art_14',  name: '创世大天尊神印', reqRealm: 26, cost: 4.0e24, qiMult: 12500.0,stoneMult: 11000.0,cdCut: 1.00 }
+  { id: 'art_8',   name: '太极仙图',       reqRealm: 10, cost: 2.8e13, qiMult: 68.0,   stoneMult: 64.0,   cdCut: 0.54 },
+  { id: 'art_8b',  name: '紫微星辰剑',     reqRealm: 12, cost: 9.5e14, qiMult: 115.0,  stoneMult: 108.0,  cdCut: 0.58 },
+  { id: 'art_9',   name: '东皇混沌钟',     reqRealm: 14, cost: 3.1e16, qiMult: 200.0,  stoneMult: 185.0,  cdCut: 0.63 },
+  { id: 'art_10',  name: '开天盘古斧',     reqRealm: 16, cost: 1.1e18, qiMult: 380.0,  stoneMult: 350.0,  cdCut: 0.70 },
+  { id: 'art_10b', name: '混元灭世枪',     reqRealm: 18, cost: 4.5e19, qiMult: 720.0,  stoneMult: 660.0,  cdCut: 0.76 },
+  { id: 'art_11',  name: '鸿蒙造化玉',     reqRealm: 20, cost: 2.0e21, qiMult: 1400.0, stoneMult: 1280.0, cdCut: 0.82 },
+  { id: 'art_12',  name: '祭道斩天刃',     reqRealm: 22, cost: 1.15e23,qiMult: 2800.0, stoneMult: 2500.0, cdCut: 0.88 },
+  { id: 'art_13',  name: '彼岸渡世舟',     reqRealm: 24, cost: 8.5e24, qiMult: 5800.0, stoneMult: 5200.0, cdCut: 0.94 },
+  { id: 'art_14',  name: '创世大天尊神印', reqRealm: 26, cost: 8.0e26, qiMult: 12500.0,stoneMult: 11000.0,cdCut: 1.00 }
 ];
 
 // 辅助丹药（15阶 — 每两个大境界必有专属新丹药，消耗品，轮回时重置）
@@ -283,15 +283,15 @@ const PILLS = [
   { id: 'p_yuanying', name: '蕴婴仙丹',   reqRealm: 4,  cost: 45000,    qiMult: 2.70, stoneMult: 1.95, desc: '2.70x 吐纳修为，1.95x 灵石。' },
   { id: 'p_heti',     name: '天人合体丹', reqRealm: 6,  cost: 535824,    qiMult: 3.10, stoneMult: 2.25, desc: '3.10x 吐纳修为，2.25x 灵石。' },
   { id: 'p_dujie',    name: '九霄渡劫丹', reqRealm: 8,  cost: 6.31e06,    qiMult: 3.45, stoneMult: 2.50, desc: '3.45x 吐纳修为，2.50x 灵石。' },
-  { id: 'p_xian',     name: '九转金丹',   reqRealm: 9,  cost: 4.05e07,    qiMult: 3.85, stoneMult: 2.80, desc: '3.85x 仙灵修为，2.80x 灵石。' },
-  { id: 'p_tianxian', name: '凌霄仙露',   reqRealm: 11, cost: 3.75e08,    qiMult: 4.30, stoneMult: 3.15, desc: '4.30x 仙灵修为，3.15x 灵石。' },
-  { id: 'p_xuanxian', name: '玄元星辰丹', reqRealm: 13, cost: 3.59e09,    qiMult: 4.80, stoneMult: 3.50, desc: '4.80x 仙灵修为，3.50x 灵石。' },
-  { id: 'p_hong',     name: '鸿蒙道丹',   reqRealm: 15, cost: 3.56e10,    qiMult: 5.40, stoneMult: 3.95, desc: '5.40x 至高修为，3.95x 灵石。' },
-  { id: 'p_zhunsheng',name: '斩尸圣元丹', reqRealm: 17, cost: 4.05e11,    qiMult: 6.20, stoneMult: 4.50, desc: '6.20x 至高修为，4.50x 灵石。' },
-  { id: 'p_daozu',    name: '造化圣道丹', reqRealm: 19, cost: 5.27e12,   qiMult: 7.20, stoneMult: 5.20, desc: '7.20x 至高修为，5.20x 灵石。' },
-  { id: 'p_zhouzun',  name: '宙海永恒丹', reqRealm: 21, cost: 7.14e13,   qiMult: 8.50, stoneMult: 6.20, desc: '8.50x 超脱修为，6.20x 灵石。' },
-  { id: 'p_wuji',     name: '无极大道丹', reqRealm: 23, cost: 1.03e15,   qiMult: 10.2, stoneMult: 7.50, desc: '10.2x 超脱修为，7.50x 灵石。' },
-  { id: 'p_wangu',    name: '万古超脱神丹',reqRealm: 25,cost: 1.61e16,   qiMult: 12.8, stoneMult: 9.20, desc: '12.8x 终极修为，9.20x 灵石。' }
+  { id: 'p_xian',     name: '九转金丹',   reqRealm: 9,  cost: 4.05e09,    qiMult: 3.85, stoneMult: 2.80, desc: '3.85x 仙灵修为，2.80x 灵石。' },
+  { id: 'p_tianxian', name: '凌霄仙露',   reqRealm: 11, cost: 4.20e10,    qiMult: 4.30, stoneMult: 3.15, desc: '4.30x 仙灵修为，3.15x 灵石。' },
+  { id: 'p_xuanxian', name: '玄元星辰丹', reqRealm: 13, cost: 4.50e11,    qiMult: 4.80, stoneMult: 3.50, desc: '4.80x 仙灵修为，3.50x 灵石。' },
+  { id: 'p_hong',     name: '鸿蒙道丹',   reqRealm: 15, cost: 5.00e12,    qiMult: 5.40, stoneMult: 3.95, desc: '5.40x 至高修为，3.95x 灵石。' },
+  { id: 'p_zhunsheng',name: '斩尸圣元丹', reqRealm: 17, cost: 6.10e13,    qiMult: 6.20, stoneMult: 4.50, desc: '6.20x 至高修为，4.50x 灵石。' },
+  { id: 'p_daozu',    name: '造化圣道丹', reqRealm: 19, cost: 8.60e14,    qiMult: 7.20, stoneMult: 5.20, desc: '7.20x 至高修为，5.20x 灵石。' },
+  { id: 'p_zhouzun',  name: '宙海永恒丹', reqRealm: 21, cost: 1.25e16,    qiMult: 8.50, stoneMult: 6.20, desc: '8.50x 超脱修为，6.20x 灵石。' },
+  { id: 'p_wuji',     name: '无极大道丹', reqRealm: 23, cost: 1.95e17,    qiMult: 10.2, stoneMult: 7.50, desc: '10.2x 超脱修为，7.50x 灵石。' },
+  { id: 'p_wangu',    name: '万古超脱神丹',reqRealm: 25,cost: 3.22e18,    qiMult: 12.8, stoneMult: 9.20, desc: '12.8x 终极修为，9.20x 灵石。' }
 ];
 
 // 轮回神通（消耗轮回道果，永久保留，线性成长防爆炸）

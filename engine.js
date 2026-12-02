@@ -345,21 +345,44 @@ function performMeditate(silent = false, batchScale = 1) {
   const isCrit = Math.random() < critChance;
   const critMult = isCrit ? ((hasBlood ? 2.1 : 1.8) + phB.critMultAdd + relB.critMultAdd) : 1.0;
 
-  // 🔥 燃石修炼超载判定：燃烧海量灵石换取 2.5x 修为与 1.6x 出战灵宠经验
-  let burnedThisTick = false;
+  // 🔥 多档燃石修炼超载判定（负债或灵石不足时自动降档或关闭，绝不白嫖）
+  let activeBurnCfg = BURN_TIERS[0];
   let burnSpent = 0;
-  if (state.burnStones) {
-    const burnCost = Math.round(getBurnStoneCost() * scale);
-    if (state.stones >= burnCost) {
-      state.stones -= burnCost;
-      burnedThisTick = true;
-      burnSpent = burnCost;
-    } else if (!silent) {
+  if ((state.burnTier || 0) > 0) {
+    if (state.stones <= 0) {
+      state.burnTier = 0;
       state.burnStones = false;
-      showToast('🔥 灵石不足，已自动关闭「燃石修炼」', 'amber');
+  state.burnTier = 0;
+  state.useThunderArray = false;
+      if (!silent) showToast('🔥 灵石不足或处于负债状态，已自动关闭燃石修炼', 'amber');
+    } else {
+      let chosenTier = state.burnTier;
+      while (chosenTier > 0) {
+        const c = Math.round(getBurnStoneCost(chosenTier) * scale);
+        if (state.stones >= c) {
+          state.stones -= c;
+          burnSpent = c;
+          activeBurnCfg = getBurnTierCfg(chosenTier);
+          break;
+        }
+        chosenTier--;
+      }
+      if (chosenTier !== state.burnTier) {
+        state.burnTier = chosenTier;
+        state.burnStones = chosenTier > 0;
+        if (!silent) {
+          showToast(
+            chosenTier > 0
+              ? `🔥 灵石不足以维持高档，已自动降为「${BURN_TIERS[chosenTier].name}」`
+              : '🔥 灵石不足，已自动关闭燃石修炼',
+            'amber'
+          );
+        }
+      }
     }
   }
-  const burnQiMult = burnedThisTick ? 2.5 : 1.0;
+  const burnedThisTick = activeBurnCfg.tier > 0;
+  const burnQiMult = activeBurnCfg.qiMult;
 
   const qiGain = Math.max(1, Math.round(
     (world.qiBase + flat.qiAdd) * getQiMultiplier() * critMult * burnQiMult * (0.92 + Math.random() * 0.16) * scale
@@ -380,7 +403,7 @@ function performMeditate(silent = false, batchScale = 1) {
     if (typeof spawnCultivatePopup === 'function') spawnCultivatePopup(qiGain, stoneGain, isCrit);
     cooldownRemaining = getCooldownSeconds();
     const critTag = isCrit ? ' <span class="feed-amber">[顿悟暴击!]</span>' : '';
-    const burnTag = burnedThisTick ? ` <span class="feed-fuchsia">[燃石 -${fmt(burnSpent)}]</span>` : '';
+    const burnTag = burnedThisTick ? ` <span class="feed-fuchsia">[${activeBurnCfg.name} -${fmt(burnSpent)}]</span>` : '';
     addLog(`${world.icon} 在<span class="feed-strong">${world.name}</span>吐纳周天${critTag}${burnTag}：<span class="feed-strong">+${fmt(qiGain)} 修为</span>，<span class="feed-amber">+${fmt(stoneGain)} 灵石</span>。`);
     if (!wasReady && state.qi >= reqQi && !state.autoBreakthrough) {
       showToast('⚡ 灵气已圆满！点击「突破境界」破关晋阶！', 'amber');
@@ -403,16 +426,17 @@ function performMeditate(silent = false, batchScale = 1) {
   // 出战灵宠随吐纳获取经验（仅当前出战灵宠可获得经验，最高 100 级）
   if (state.activePet && (state.pets[state.activePet] || 0) > 0 && state.pets[state.activePet] < PET_MAX_LEVEL) {
     const veinPetMult = 1 + getVeinBonuses().petExp;
-    const burnPetMult = burnedThisTick ? 1.6 : 1.0;
+    const burnPetMult = activeBurnCfg.petMult;
     const petExpGain = Math.max(1, Math.round(
       (5 + state.realmIdx * 1.5) * (isCrit ? 1.35 : 1.0) * (pill ? 1.15 : 1.0) * (state.ascended ? 1.2 : 1.0) * veinPetMult * burnPetMult * (relB.petExpMult || 1) * (phB.petExpMult || 1) * scale
     ));
     grantPetExp(state.activePet, petExpGain, silent);
   }
 
-  // 宝物与三大先天至宝寻宝判定 + 上古灵宠结缘判定
-  rollRelicDrops(scale, silent, 1);
-  rollPetDrops(scale, silent, 1);
+  // 宝物与三大先天至宝寻宝判定 + 上古灵宠结缘判定（三档「燃界」额外 +1 次判定）
+  const extraTrials = activeBurnCfg.extraRoll > 0 ? Math.round(scale * activeBurnCfg.extraRoll) : 0;
+  rollRelicDrops(scale + extraTrials, silent, 1);
+  rollPetDrops(scale + extraTrials, silent, 1);
 
   // ⚡ 前台吐纳时低概率触发「天机异动（机缘与劫难）」
   if (!silent && scale === 1 && typeof trySpawnRandomEvent === 'function') {
@@ -461,9 +485,31 @@ function attemptBreakthrough(isAuto = false, silent = false) {
     const chance = Math.min(1.0, baseChance + bonusChance);
     const bonusTag = bonusChance > 0 ? `（含狂点抗劫 +${(bonusChance * 100).toFixed(1)}%）` : '';
 
+    // ⚡ 渡劫避雷阵判定（仅大境界雷劫生效；负债状态下禁止开启，允许透支倒欠灵石！）
+    let usedArray = false;
+    let arrayCost = 0;
+    let arrayRatioPct = 0;
+    if (isThunderTrib && state.useThunderArray) {
+      if (state.stones >= 0) {
+        arrayRatioPct = Math.round(getThunderArrayRatio(targetRealmIdx) * 100);
+        arrayCost = getThunderArrayCost(targetRealmIdx);
+        state.stones -= arrayCost; // 允许倒欠灵石！
+        usedArray = true;
+        if (state.stones < 0) {
+          state.useThunderArray = false;
+          state.burnTier = 0;
+          state.burnStones = false;
+        }
+      } else {
+        state.useThunderArray = false;
+        if (!silent) showToast('⚠️ 当前处于灵石负债状态，避雷阵无法启动！', 'rose');
+      }
+    }
+
     // 破境 / 渡雷劫失败判定
     if (Math.random() >= chance) {
-      const lossRatio = getBreakthroughFailLossRatio();
+      const baseLossRatio = getBreakthroughFailLossRatio();
+      const lossRatio = usedArray ? (baseLossRatio * 0.5) : baseLossRatio;
       const lostQi = Math.floor(req * lossRatio);
       state.qi = Math.max(0, state.qi - lostQi);
 
@@ -478,7 +524,8 @@ function attemptBreakthrough(isAuto = false, silent = false) {
             : `九霄神雷轰落，肉身与元神受创！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`)
         : '大道无情，境界壁垒坚如磐石！唯有觉醒「🧬 逆天体质」方可提升破境成功率！';
       const failRewards = [
-        `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
+        `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})${usedArray ? ' [避雷阵减半]' : ''}`,
+        ...(usedArray ? [`⚡ 避雷阵耗 -${fmt(arrayCost)} 灵石 (${arrayRatioPct}%)`] : []),
         `本次渡劫率：${(chance * 100).toFixed(1)}%${bonusTag}`,
         ...(isThunderTrib ? [`连续失败：${streakNow}/3`] : [])
       ];
@@ -542,16 +589,14 @@ function attemptBreakthrough(isAuto = false, silent = false) {
     const r = getRealm();
     const fullRealmName = `${r.name} · ${SUB_REALMS[state.subIdx]}`;
     const jadeReward = Math.max(1, Math.round((isMajor ? (4 + state.realmIdx * 2) : (1 + Math.floor(state.realmIdx * 0.6))) * getJadeMultiplier()));
-    const stoneBonus = Math.round(req * 0.12 * Math.sqrt(getStoneMultiplier()));
 
     state.jade += jadeReward;
-    state.stones += stoneBonus;
 
-    // 🌩️ 渡过化神及以上大境界雷劫：额外赠送新境界初期修为的 50% -> 10%（随境界提升递减）
+    // 🌩️ 渡过化神及以上大境界雷劫：额外赠送新境界初期修为的 50% -> 10%（开启避雷阵再额外 +10%！）
     let tribBonusPct = 0;
     let tribBonusQi = 0;
     if (isThunderTrib) {
-      tribBonusPct = Math.max(0.10, 0.50 - (state.realmIdx - 4) * 0.018);
+      tribBonusPct = Math.max(0.10, 0.50 - (state.realmIdx - 4) * 0.018) + (usedArray ? 0.10 : 0);
       const newReq = getQiRequired(state.realmIdx, 0);
       tribBonusQi = Math.floor(newReq * tribBonusPct);
       state.qi = Math.min(Math.floor(newReq * 1.25), state.qi + tribBonusQi);
@@ -560,9 +605,11 @@ function attemptBreakthrough(isAuto = false, silent = false) {
     if (!silent) {
       const rewards = [
         `+${fmt(jadeReward)} 💎 仙玉`,
-        `+${fmt(stoneBonus)} 🪙 灵石`,
         `寿元：${r.lifespan}`
       ];
+      if (usedArray) {
+        rewards.unshift(`⚡ 避雷阵耗 -${fmt(arrayCost)} 灵石 (额外+10%修为)`);
+      }
       if (isThunderTrib) {
         rewards.unshift(`🌩️ 渡过「${tribName}」赠 +${(tribBonusPct * 100).toFixed(1)}% 修为`);
       }
@@ -685,8 +732,29 @@ function attemptAscension(isAuto = false, silent = false) {
     const chance = Math.min(1.0, baseChance + bonusChance);
     const bonusTag = bonusChance > 0 ? `（含狂点抗劫 +${(bonusChance * 100).toFixed(1)}%）` : '';
 
+    let usedArray = false;
+    let arrayCost = 0;
+    let arrayRatioPct = 0;
+    if (state.useThunderArray) {
+      if (state.stones >= 0) {
+        arrayRatioPct = Math.round(getThunderArrayRatio(stage.toRealmIdx) * 100);
+        arrayCost = getThunderArrayCost(stage.toRealmIdx);
+        state.stones -= arrayCost; // 允许倒欠灵石！
+        usedArray = true;
+        if (state.stones < 0) {
+          state.useThunderArray = false;
+          state.burnTier = 0;
+          state.burnStones = false;
+        }
+      } else {
+        state.useThunderArray = false;
+        if (!silent) showToast('⚠️ 当前处于灵石负债状态，避雷阵无法启动！', 'rose');
+      }
+    }
+
     if (Math.random() >= chance) {
-      const lossRatio = getBreakthroughFailLossRatio();
+      const baseLossRatio = getBreakthroughFailLossRatio();
+      const lossRatio = usedArray ? (baseLossRatio * 0.5) : baseLossRatio;
       const lostQi = Math.floor(req * lossRatio);
       state.qi = Math.max(0, state.qi - lostQi);
       state.tribFailStreak = (state.tribFailStreak || 0) + 1;
@@ -696,7 +764,8 @@ function attemptAscension(isAuto = false, silent = false) {
         ? `🔥 已连续 ${streakNow} 次飞升渡劫失败！下次蓄满修为将弹出 10 秒狂点抗劫（最高 +25% 成功率，自动突破时若不按则默默关闭）！`
         : `天地法则威压无情，未能冲破界域壁垒！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`;
       const failRewards = [
-        `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})`,
+        `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})${usedArray ? ' [避雷阵减半]' : ''}`,
+        ...(usedArray ? [`⚡ 避雷阵耗 -${fmt(arrayCost)} 灵石 (${arrayRatioPct}%)`] : []),
         `本次渡劫率：${(chance * 100).toFixed(1)}%${bonusTag}`,
         `连续失败：${streakNow}/3`
       ];
@@ -735,8 +804,8 @@ function attemptAscension(isAuto = false, silent = false) {
     state.subIdx = 0;
     if (state.realmIdx > state.maxRealmEver) state.maxRealmEver = state.realmIdx;
 
-    // 雷劫淬体修为馈赠 (50% -> 10% 递减)
-    const tribBonusPct = Math.max(0.10, 0.50 - (stage.toRealmIdx - 4) * 0.018);
+    // 雷劫淬体修为馈赠 (50% -> 10% 递减；开启避雷阵再额外 +10%！)
+    const tribBonusPct = Math.max(0.10, 0.50 - (stage.toRealmIdx - 4) * 0.018) + (usedArray ? 0.10 : 0);
     const newReq = getQiRequired(stage.toRealmIdx, 0);
     const tribBonusQi = Math.floor(newReq * tribBonusPct);
     state.qi = Math.min(Math.floor(newReq * 1.25), state.qi + tribBonusQi);
@@ -758,6 +827,7 @@ function attemptAscension(isAuto = false, silent = false) {
       playBreakthroughSound('ascend');
       const rewards = [
         `✨ 特别事件：${stage.eventTitle}`,
+        ...(usedArray ? [`⚡ 避雷阵耗 -${fmt(arrayCost)} 灵石 (额外+10%修为)`] : []),
         `🌩️ 渡劫淬体 +${(tribBonusPct * 100).toFixed(1)}% 新境修为`,
         `+${fmt(jadeReward)} 💎 仙玉`,
         `+${stage.chestReward} 🎁 机缘秘宝`,
@@ -852,6 +922,10 @@ function attemptAscension(isAuto = false, silent = false) {
 
 // 重生轮回（Prestige — 动态阶梯门槛）
 function doReincarnate() {
+  if (state.stones < 0) {
+    showToast(`⚠️ 你尚倒欠天地 ${fmt(-state.stones)} 灵石！必须先打坐还清债务（灵石 ≥ 0）方可轮回转世！`, 'rose');
+    return;
+  }
   const reqRealmIdx = getReincarnateReqRealm(state.prestige);
   const reqRealmObj = getRealmByIdx(reqRealmIdx);
   if (state.realmIdx < reqRealmIdx) {
@@ -970,7 +1044,7 @@ function trySpawnRandomEvent() {
   const expiresAt = now + 25000; // 25 秒抉择倒计时
 
   if (pickId === 'ev_rift') {
-    const cost = Math.max(50, Math.floor(state.stones * 0.10));
+    const cost = Math.max(50, Math.floor(Math.max(0, state.stones) * 0.10));
     activeRandomEvent = {
       id: 'ev_rift',
       kind: 'opportunity',
@@ -1002,7 +1076,7 @@ function trySpawnRandomEvent() {
   } else if (pickId === 'ev_alchemist') {
     const unlockedPills = PILLS.filter(p => state.realmIdx >= p.reqRealm);
     const bestPill = unlockedPills[unlockedPills.length - 1] || PILLS[0];
-    const cost = Math.min(Math.floor(state.stones * 0.30), Math.floor(bestPill.cost * 25));
+    const cost = Math.min(Math.floor(Math.max(0, state.stones) * 0.30), Math.floor(bestPill.cost * 25));
     const finalCost = Math.max(bestPill.cost * 5, cost);
     activeRandomEvent = {
       id: 'ev_alchemist',
@@ -1022,7 +1096,7 @@ function trySpawnRandomEvent() {
     };
   } else if (pickId === 'ev_demon') {
     const ratio = 0.20 + Math.random() * 0.30; // 20% ~ 50% 灵石
-    const cost = Math.floor(state.stones * ratio);
+    const cost = Math.floor(Math.max(0, state.stones) * ratio);
     const rewardMins = Math.min(5, 1 + Math.floor(state.realmIdx / 5)); // 1 ~ 5 分钟修为
     activeRandomEvent = {
       id: 'ev_demon',
@@ -1042,7 +1116,7 @@ function trySpawnRandomEvent() {
     };
   } else {
     const ratio = 0.20 + Math.random() * 0.30; // 20% ~ 50% 灵石
-    const cost = Math.floor(state.stones * ratio);
+    const cost = Math.floor(Math.max(0, state.stones) * ratio);
     const debuffMins = Math.min(15, 1 + Math.floor(state.realmIdx * 0.6)); // 1 ~ 15 分钟
     activeRandomEvent = {
       id: 'ev_vein_drain',
@@ -1162,7 +1236,7 @@ function resolveRandomEvent(choiceIdx, isTimeout = false) {
       outcomeTone = 'trade';
       addLog(`🧙 ${tag}耗费 -${fmt(ev.cost)} 灵石向神秘丹师购得 <span class="feed-emerald">${ev.pillName} ×100 颗</span>！`, 'treasure');
     } else {
-      const gift = Math.max(50, Math.round(getBurnStoneCost() * 2));
+      const gift = Math.max(50, Math.round(getBaseTickStone() * 5));
       state.stones += gift;
       changes.push({ icon: '🪙', label: '丹师赠礼灵石', amountText: `+${fmt(gift)}`, type: 'gain', hudTarget: 'stones' });
       resTitle = '拱手相送 · 丹师赠礼';
@@ -1172,7 +1246,7 @@ function resolveRandomEvent(choiceIdx, isTimeout = false) {
     }
   } else if (ev.id === 'ev_demon') {
     if (choiceIdx === 0) {
-      const spent = Math.min(state.stones, ev.cost);
+      const spent = Math.min(Math.max(0, state.stones), ev.cost);
       state.stones -= spent;
       const qiAdd = Math.max(20, Math.round(getEstimatedQiPerMinute() * ev.rewardMins));
       state.qi = Math.min(Math.floor(reqQi * 1.25), state.qi + qiAdd);
