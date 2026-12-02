@@ -2283,6 +2283,27 @@ function renderRelicsTab(container) {
 
   const supremeCards = RELICS.filter(r => r.unique).map(rel => {
     const owned = (state.relics[rel.id] || 0) > 0;
+    if (!owned) {
+      const unlockedPool = state.prestige >= 15;
+      return `
+        <div class="p-3.5 rounded-xl border border-dashed border-slate-700/90 bg-xian-950/90 opacity-80 flex flex-col justify-between gap-3 min-h-[175px]">
+          <div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-black text-sm text-slate-300">🌫️ ？？？</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">${unlockedPool ? '🌫️ 混沌迷雾' : '🔒 迷雾封锁'}</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">隐于太初混沌迷雾中的无上先天至宝，唯有真正寻得之时方显真容与逆天威能……</p>
+            <div class="mt-2.5 pt-2 border-t border-white/5 text-[10px] font-mono text-slate-500">
+              ✨ 威能加成：？？？
+            </div>
+          </div>
+          <div class="text-[10px] font-mono ${unlockedPool ? 'text-fuchsia-300/80' : 'text-slate-500'}">
+            ${unlockedPool ? '🌌 全境界全界域极低概率掉落 · 寻得后破除迷雾' : '🔒 需轮回 ≥ 15 世方可破开迷雾寻获'}
+          </div>
+        </div>
+      `;
+    }
+
     const st = getSupremeRelicStats(rel, state.realmIdx);
     const liveTags = [];
     if (st.qiMult > 1.001)      liveTags.push(`<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-200">${fmtMultX(st.qiMult)} 修为</span>`);
@@ -2297,20 +2318,20 @@ function renderRelicsTab(container) {
     if (st.petExpMult > 1.001)  liveTags.push(`<span class="px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-200">${st.petExpMult.toFixed(2)}x 灵宠经验</span>`);
 
     return `
-      <div class="p-3.5 rounded-xl border ${owned ? 'border-amber-300 bg-gradient-to-br from-fuchsia-950/75 via-amber-950/50 to-indigo-950/75 shadow-[0_0_24px_rgba(253,224,71,0.3)]' : 'border-dashed border-amber-500/35 bg-xian-950/90 opacity-85'} flex flex-col justify-between gap-2.5">
+      <div class="p-3.5 rounded-xl border border-amber-300 bg-gradient-to-br from-fuchsia-950/75 via-amber-950/50 to-indigo-950/75 shadow-[0_0_24px_rgba(253,224,71,0.3)] flex flex-col justify-between gap-2.5">
         <div>
           <div class="flex items-center justify-between gap-1">
-            <span class="font-black text-sm ${owned ? 'text-amber-200' : 'text-slate-300'}">${rel.icon} ${rel.name}</span>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${owned ? 'bg-amber-400/30 text-amber-100' : 'bg-slate-800 text-slate-400'}">${owned ? `共鸣 第${state.realmIdx + 1}境` : '未寻得'}</span>
+            <span class="font-black text-sm text-amber-200">${rel.icon} ${rel.name}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-400/30 text-amber-100">共鸣 第${state.realmIdx + 1}境</span>
           </div>
-          <p class="text-[11px] ${owned ? 'text-amber-100/90' : 'text-slate-400'} mt-1.5 leading-relaxed">${rel.desc}</p>
+          <p class="text-[11px] text-amber-100/90 mt-1.5 leading-relaxed">${rel.desc}</p>
           <div class="mt-2 pt-2 border-t border-white/10 space-y-1">
-            <div class="text-[10px] font-bold ${owned ? 'text-amber-300' : 'text-slate-400'}">✨ 当前「${shortRealmName}」威能：</div>
+            <div class="text-[10px] font-bold text-amber-300">✨ 当前「${shortRealmName}」威能：</div>
             <div class="flex flex-wrap gap-1 text-[10px] font-mono">${liveTags.join('')}</div>
           </div>
         </div>
-        <div class="text-[10px] font-mono ${owned ? 'text-emerald-300 font-bold' : 'text-fuchsia-300/80'}">
-          ${owned ? '✨ 唯一至宝 · 随大境界突破自动暴涨' : '🌌 全境界全界域极低概率掉落（随境界成长）'}
+        <div class="text-[10px] font-mono text-emerald-300 font-bold">
+          ✨ 唯一至宝 · 随大境界突破自动暴涨
         </div>
       </div>
     `;
@@ -2380,7 +2401,7 @@ function renderRelicsTab(container) {
       <!-- 三大先天至宝 -->
       <div class="space-y-2.5 pt-2 border-t border-amber-500/25">
         <div class="flex items-center justify-between">
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🌌 最高境界 · 三大先天至宝（需重生 ≥ 15 世方可掉落 · 唯一获取）</h4>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">${state.prestige >= 15 || ownedSup > 0 ? '🌌 最高境界 · 三大先天至宝（唯一获取 · 寻得后破除迷雾）' : '🌫️ 最高境界 · 未知至宝（隐于混沌迷雾 · 需重生 ≥ 15 世）'}</h4>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${supremeCards}</div>
       </div>
@@ -2707,6 +2728,29 @@ function renderPhysiquesTab(container) {
     const cost = getPhysiqueActualCost(ph);
     const canBuy = !owned && !isLocked && state.karma >= cost.karma && state.jade >= cost.jade;
     const isSup = Boolean(ph.isSupreme);
+
+    // 最强三大终极圣体：未解封前完全隐于混沌迷雾之中，不剧透名称、属性与神诀
+    if (isSup && !owned && isLocked) {
+      return `
+        <div class="p-3.5 rounded-xl border border-dashed border-slate-700/90 bg-xian-950/90 opacity-80 flex flex-col justify-between gap-3 min-h-[220px]">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-black text-sm text-slate-300">🌫️ ？？？ · 未知终极圣体</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-400">🌫️ 混沌迷雾</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">此等无上圣体隐于太初混沌迷雾之中，唯有集齐前六圣体并达成对应轮回世数，方可破开迷雾窥见真容。</p>
+            <div class="mt-2.5 pt-2 border-t border-white/5 space-y-1 text-[10px] font-mono text-slate-500">
+              <div>✨ 实时威能：？？？</div>
+              <div>✨ 专属神诀：《？？？》</div>
+            </div>
+          </div>
+          <button disabled class="w-full py-2 px-3 rounded-xl font-bold text-[11px] bg-xian-950 text-slate-400 border border-slate-800 cursor-not-allowed">
+            🔒 ${lockReason}
+          </button>
+        </div>
+      `;
+    }
+
     const st = getPhysiqueLiveStats(ph, state.realmIdx);
 
     const cardBorder = owned
@@ -2790,7 +2834,7 @@ function renderPhysiquesTab(container) {
           <span class="px-2.5 py-0.5 rounded-full bg-black/40 text-xs font-mono font-bold text-amber-300">道果 ${karmaMult >= 100 ? fmt(karmaMult) : karmaMult.toFixed(1)}x / 仙玉 ${fmt(mult)}x (已觉醒 ${state.physiques.length}/9)</span>
         </div>
         <p class="text-xs text-slate-300 leading-relaxed">
-          前六大体质道果递增 <strong>2.4 倍</strong>、仙玉递增 <strong>4 倍</strong>！终极三大圣体除需集齐前六圣体外，还需分别达到 <strong>轮回 10 世（永恒仙体）→ 20 世（混沌神体）→ 30 世（鸿蒙至尊体）</strong> 方可解封！
+          前六大体质道果递增 <strong>2.4 倍</strong>、仙玉递增 <strong>4 倍</strong>！集齐前六圣体并随轮回世数精进（<strong>10 / 20 / 30 世</strong>），隐于混沌迷雾中的三大至高终极圣体将逐一破雾显现！
         </p>
       </div>
 
@@ -2804,7 +2848,7 @@ function renderPhysiquesTab(container) {
 
       <div class="space-y-2.5 pt-3 border-t border-amber-500/25">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">👑 三大至高终极圣体（严格按序解锁：永恒仙体 → 混沌神体 → 鸿蒙至尊体）</h4>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🌫️ 三大至高终极圣体（隐于混沌迷雾 · 满足前置条件后逐一破雾显现）</h4>
           <span class="text-[11px] font-bold ${baseCount >= 6 ? 'text-emerald-300' : 'text-slate-400'}">${baseCount >= 6 ? '✅ 已满足前置六体条件' : `🔒 尚缺 ${6 - baseCount} 种基础圣体`}</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${supremePhysiques.map(buildCard).join('')}</div>

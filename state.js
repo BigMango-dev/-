@@ -394,38 +394,35 @@ function getUnlockedBasePhysiqueCount() {
   return BASE_PHYSIQUE_IDS.filter(id => state.physiques.includes(id)).length;
 }
 
-// 检查最后三大至高体质的严格前置顺序 + 轮回世数硬门槛（10 / 20 / 30 世）
+// 检查最后三大至高体质的严格前置顺序 + 轮回世数硬门槛（10 / 20 / 30 世，未解封前不剧透名称）
 function getPhysiqueLockReason(ph) {
   if (!ph) return '未知体质';
   if (state.physiques.includes(ph.id)) return null;
   const baseCnt = getUnlockedBasePhysiqueCount();
   if (ph.reqPrestige && state.prestige < ph.reqPrestige) {
-    return `需完成第 ${ph.reqPrestige} 次重生轮回方可解封（当前 ${state.prestige}/${ph.reqPrestige} 世）`;
+    return `需完成第 ${ph.reqPrestige} 次重生轮回方可破雾解封（当前 ${state.prestige}/${ph.reqPrestige} 世）`;
   }
   if (ph.id === 'ph_eternal') {
     if (baseCnt < BASE_PHYSIQUE_IDS.length) {
-      return `需先解锁全部前六大逆天体质 (${baseCnt}/6)`;
+      return `需先集齐全部前六大逆天体质 (${baseCnt}/6)`;
     }
     return null;
   }
   if (ph.id === 'ph_chaos') {
     if (baseCnt < BASE_PHYSIQUE_IDS.length) {
-      return `需先集齐前六大体质并觉醒永恒仙体 (${baseCnt}/6)`;
+      return `需先集齐前六大体质并觉醒前一重终极圣体 (${baseCnt}/6)`;
     }
     if (!state.physiques.includes('ph_eternal')) {
-      return '需先觉醒「🌟 永恒仙体」方可解锁';
+      return '需先觉醒第一重终极圣体方可破雾解封';
     }
     return null;
   }
   if (ph.id === 'ph_hongmeng') {
     if (baseCnt < BASE_PHYSIQUE_IDS.length) {
-      return `需先集齐前六大体质，按序觉醒永恒→混沌 (${baseCnt}/6)`;
+      return `需先集齐前六大体质并按序觉醒前两重终极圣体 (${baseCnt}/6)`;
     }
-    if (!state.physiques.includes('ph_eternal')) {
-      return '需按序先觉醒「🌟 永恒仙体」→「🌌 混沌神体」';
-    }
-    if (!state.physiques.includes('ph_chaos')) {
-      return '需先觉醒「🌌 混沌神体」方可解锁';
+    if (!state.physiques.includes('ph_eternal') || !state.physiques.includes('ph_chaos')) {
+      return '需按序先觉醒前两重终极圣体方可破雾解封';
     }
     return null;
   }

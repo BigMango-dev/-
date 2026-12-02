@@ -893,10 +893,10 @@ function doReincarnate() {
     icon: '🔄',
     title: `第 ${state.prestige} 世轮回开启`,
     subtitle: state.prestige === 1 ? '已开启「🧬 逆天体质」洗髓池与灵器/四象圣兽池！'
-      : state.prestige === 10 ? '✨ 满 10 世！已解封第 7 体「永恒仙体」、仙器与洪荒神兽池！'
-      : state.prestige === 15 ? '🌌 满 15 世！已解封最高阶「三大先天至宝」掉落池！'
-      : state.prestige === 20 ? '✨ 满 20 世！已解封第 8 体「混沌神体」！'
-      : state.prestige === 30 ? '👑 满 30 世！已解封终极第 9 体「鸿蒙至尊体」！'
+      : state.prestige === 10 ? '✨ 满 10 世！已破开第一重终极圣体、仙器与洪荒神兽迷雾！'
+      : state.prestige === 15 ? '🌌 满 15 世！已破开最高阶「先天至宝」混沌迷雾！'
+      : state.prestige === 20 ? '✨ 满 20 世！已破开第二重终极圣体迷雾！'
+      : state.prestige === 30 ? '👑 满 30 世！已破开最终极第九圣体混沌迷雾！'
       : '携宿慧重修大道，此世必将更进一步！',
     rewards: [`+${fmt(gain)} 🍑 轮回道果`, `永久 +${state.prestige * 20}% 修为`, `永久 +${state.prestige * 25}% 灵石`]
   });
