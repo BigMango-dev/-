@@ -1803,11 +1803,16 @@ function renderArtsTab(container) {
   // 体质专属至高功法区
   let physiqueArtsHtml = '';
   if (state.physiques.length > 0) {
+    let hiddenPartCount = 0;
     const cards = state.physiques.map(pid => {
       const ph = PHYSIQUES.find(x => x.id === pid);
       if (!ph) return '';
       const a = ph.art;
       const lv = state.physiqueArts[a.id] || 0;
+      if (state.hideMaxedPhysiqueArts && lv >= a.maxLv) {
+        hiddenPartCount++;
+        return '';
+      }
       const calc = calcBulk(a.baseCost, a.scale, lv, a.maxLv, state.jade);
       return `
         <div class="p-3.5 rounded-xl bg-gradient-to-br from-fuchsia-950/60 to-xian-850 border border-fuchsia-400/50 flex flex-col justify-between gap-2.5">
@@ -1828,8 +1833,13 @@ function renderArtsTab(container) {
     }).join('');
     physiqueArtsHtml = `
       <div class="space-y-2.5 pb-3 border-b border-slate-800">
-        <div class="text-xs font-extrabold uppercase tracking-wider text-fuchsia-300">✨ 逆天体质专属神诀（永久保留）</div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${cards}</div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-fuchsia-300">✨ 逆天体质专属神诀（永久保留）</div>
+          ${hiddenPartCount > 0 ? `<span class="text-[11px] font-mono text-fuchsia-300/80">已隐藏 ${hiddenPartCount} 门大圆满神诀</span>` : ''}
+        </div>
+        ${cards
+          ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${cards}</div>`
+          : `<div class="p-3 rounded-xl bg-xian-950/75 border border-dashed border-fuchsia-500/35 text-xs text-fuchsia-200/80 text-center">✨ 已觉醒的 ${hiddenPartCount} 门体质专属神诀均已修炼至大圆满（已隐藏）</div>`}
       </div>
     `;
   }
@@ -1892,6 +1902,11 @@ function renderArtsTab(container) {
     <button id="btn-toggle-hide-max" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
       state.hideMaxedArts ? 'bg-amber-500/20 border-amber-400/40 text-amber-200' : 'bg-xian-950 border-slate-700 text-slate-400'
     }">${state.hideMaxedArts ? '已隐藏满级旧法' : '隐藏满级旧功法'}</button>
+    ${state.physiques.length > 0 ? `
+      <button id="btn-toggle-hide-max-part" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+        state.hideMaxedPhysiqueArts ? 'bg-fuchsia-500/25 border-fuchsia-400/50 text-fuchsia-200' : 'bg-xian-950 border-slate-700 text-slate-400'
+      }">${state.hideMaxedPhysiqueArts ? '已隐藏圆满体质功法' : '隐藏圆满体质功法'}</button>
+    ` : ''}
   `;
 
   container.innerHTML = `
@@ -1907,8 +1922,17 @@ function renderArtsTab(container) {
 
   container.querySelector('#btn-toggle-hide-max').onclick = () => {
     state.hideMaxedArts = !state.hideMaxedArts;
+    saveGame(false);
     renderActiveTab();
   };
+  const hidePartBtn = container.querySelector('#btn-toggle-hide-max-part');
+  if (hidePartBtn) {
+    hidePartBtn.onclick = () => {
+      state.hideMaxedPhysiqueArts = !state.hideMaxedPhysiqueArts;
+      saveGame(false);
+      renderActiveTab();
+    };
+  }
   container.querySelectorAll('[data-buy-mode]').forEach(btn => {
     btn.onclick = () => { buyMode = btn.dataset.buyMode; renderActiveTab(); };
   });

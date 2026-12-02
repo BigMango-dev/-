@@ -56,6 +56,7 @@ function defaultState() {
     autoMeditate: false,
     autoBreakthrough: false,
     hideMaxedArts: false,
+    hideMaxedPhysiqueArts: false,
     sfxEnabled: true,
     lastActiveAt: Date.now()
   };
@@ -125,6 +126,8 @@ function mergeState(parsed) {
     minorFailStreak: Math.floor(safeNum(p.minorFailStreak, 0, 0)),
     useJadeGuard: Boolean(p.useJadeGuard),
     autoBreakthrough: Boolean(p.autoBreakthrough),
+    hideMaxedArts: Boolean(p.hideMaxedArts),
+    hideMaxedPhysiqueArts: Boolean(p.hideMaxedPhysiqueArts),
     pills: sanitizeMap(p.pills, Object.fromEntries(PILLS.map(x => [x.id, x.id === 'p_qi' ? 5 : 0]))),
     lastActiveAt: safeNum(p.lastActiveAt, Date.now(), 0)
   };
