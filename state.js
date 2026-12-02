@@ -44,6 +44,7 @@ function defaultState() {
     burnStones: false,
     burnTier: 0,        // 0=关, 1=燃石, 2=焚脉, 3=燃界
     useThunderArray: false, // 渡劫避雷阵（允许透支灵石倒欠）
+    peakStones: 0,      // 本大境界周期内历史最高灵石峰值（防先烧光再开阵逃债）
     totalRelicsFound: 0,
     totalPetsFound: 0,
     karmaPerks: { k_qi: 0, k_stone: 0, k_speed: 0, k_jade: 0, k_luck: 0, k_karma: 0 },
@@ -114,6 +115,7 @@ function mergeState(parsed) {
     burnTier: Math.min(3, Math.floor(safeNum(p.burnTier, p.burnStones ? 1 : 0, 0))),
     burnStones: (Math.min(3, Math.floor(safeNum(p.burnTier, p.burnStones ? 1 : 0, 0))) > 0),
     useThunderArray: Boolean(p.useThunderArray),
+    peakStones: safeNum(p.peakStones, Math.max(0, safeNum(p.stones, 0, -1e300)), 0),
     totalRelicsFound: Math.floor(safeNum(p.totalRelicsFound, 0, 0)),
     totalPetsFound: Math.floor(safeNum(p.totalPetsFound, 0, 0)),
     karmaPerks: sanitizeMap(p.karmaPerks, def.karmaPerks),
@@ -687,9 +689,11 @@ function getThunderArrayRatio(targetRealmIdx = state.realmIdx + 1) {
 
 function getThunderArrayCost(targetRealmIdx = state.realmIdx + 1) {
   const ratio = getThunderArrayRatio(targetRealmIdx);
+  const peak = Math.max(0, state.stones, state.peakStones || 0);
   const floorCost = Math.max(5000, Math.round(getBaseTickStone() * 50));
-  const pctCost = Math.floor(Math.max(0, state.stones) * ratio);
-  return Math.max(floorCost, pctCost);
+  const pctCost = Math.floor(peak * ratio);
+  // 避雷阵消耗减免 80%（仅需原消耗的 20%）
+  return Math.max(1000, Math.round(Math.max(floorCost, pctCost) * 0.20));
 }
 
 function getQiMultiplier() {

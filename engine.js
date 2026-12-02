@@ -371,6 +371,7 @@ function performMeditate(silent = false, batchScale = 1) {
   // 允许最多溢出至 125% 上限，避免挂机溢出浪费但必须手动破境
   state.qi = Math.min(Math.floor(reqQi * 1.25), state.qi + qiGain);
   state.stones += stoneGain;
+  if (state.stones > (state.peakStones || 0)) state.peakStones = state.stones;
   state.totalTicks += Math.round(scale);
 
   if (!silent) {
@@ -493,7 +494,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
       const streakNow = state.tribFailStreak || 0;
       const rescueHint = isThunderTrib
         ? (streakNow >= 3
-            ? `🔥 已连续 ${streakNow} 次渡劫失败！下次蓄满修为将弹出 10 秒狂点抗劫（最高 +25% 成功率，自动突破时若不按则默默关闭）！`
+            ? `🔥 已连续 ${streakNow} 次渡劫失败！下次蓄满修为将弹出 10 秒狂点抗劫（基础上限 +25%，每次连败再 +5% 上限，自动突破时若不按则默默关闭）！`
             : `九霄神雷轰落，肉身与元神受创！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`)
         : '大道无情，境界壁垒坚如磐石！唯有觉醒「🧬 逆天体质」方可提升破境成功率！';
       const failRewards = [
@@ -565,11 +566,15 @@ function attemptBreakthrough(isAuto = false, silent = false) {
 
     state.jade += jadeReward;
 
-    // 🌩️ 渡过化神及以上大境界雷劫：额外赠送新境界初期修为的 50% -> 10%（开启避雷阵再额外 +10%！）
+    if (isMajor) {
+      state.peakStones = Math.max(0, state.stones);
+    }
+
+    // 🌩️ 渡过化神及以上大境界雷劫：额外赠送新境界初期修为的 50% -> 10%（开启避雷阵再额外 +20%！）
     let tribBonusPct = 0;
     let tribBonusQi = 0;
     if (isThunderTrib) {
-      tribBonusPct = Math.max(0.10, 0.50 - (state.realmIdx - 4) * 0.018) + (usedArray ? 0.10 : 0);
+      tribBonusPct = Math.max(0.10, 0.50 - (state.realmIdx - 4) * 0.018) + (usedArray ? 0.20 : 0);
       const newReq = getQiRequired(state.realmIdx, 0);
       tribBonusQi = Math.floor(newReq * tribBonusPct);
       state.qi = Math.min(Math.floor(newReq * 1.25), state.qi + tribBonusQi);
@@ -581,7 +586,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
         `寿元：${r.lifespan}`
       ];
       if (usedArray) {
-        rewards.unshift(`⚡ 避雷阵耗 -${fmt(arrayCost)} 灵石 (额外+10%修为)`);
+        rewards.unshift(`⚡ 避雷阵耗 -${fmt(arrayCost)} 灵石 (额外+20%修为)`);
       }
       if (isThunderTrib) {
         rewards.unshift(`🌩️ 渡过「${tribName}」赠 +${(tribBonusPct * 100).toFixed(1)}% 修为`);
@@ -732,7 +737,7 @@ function attemptAscension(isAuto = false, silent = false) {
 
       const streakNow = state.tribFailStreak || 0;
       const rescueHint = streakNow >= 3
-        ? `🔥 已连续 ${streakNow} 次飞升渡劫失败！下次蓄满修为将弹出 10 秒狂点抗劫（最高 +25% 成功率，自动突破时若不按则默默关闭）！`
+        ? `🔥 已连续 ${streakNow} 次飞升渡劫失败！下次蓄满修为将弹出 10 秒狂点抗劫（基础上限 +25%，每次连败再 +5% 上限，自动突破时若不按则默默关闭）！`
         : `天地法则威压无情，未能冲破界域壁垒！（连续失败 ${streakNow}/3 次，满 3 次将触发 10 秒狂点抗劫！）`;
       const failRewards = [
         `修为损耗 -${Math.round(lossRatio * 100)}% (-${fmt(lostQi)})${usedArray ? ' [避雷阵减半]' : ''}`,
@@ -775,8 +780,10 @@ function attemptAscension(isAuto = false, silent = false) {
     state.subIdx = 0;
     if (state.realmIdx > state.maxRealmEver) state.maxRealmEver = state.realmIdx;
 
-    // 雷劫淬体修为馈赠 (50% -> 10% 递减；开启避雷阵再额外 +10%！)
-    const tribBonusPct = Math.max(0.10, 0.50 - (stage.toRealmIdx - 4) * 0.018) + (usedArray ? 0.10 : 0);
+    state.peakStones = Math.max(0, state.stones);
+
+    // 雷劫淬体修为馈赠 (50% -> 10% 递减；开启避雷阵再额外 +20%！)
+    const tribBonusPct = Math.max(0.10, 0.50 - (stage.toRealmIdx - 4) * 0.018) + (usedArray ? 0.20 : 0);
     const newReq = getQiRequired(stage.toRealmIdx, 0);
     const tribBonusQi = Math.floor(newReq * tribBonusPct);
     state.qi = Math.min(Math.floor(newReq * 1.25), state.qi + tribBonusQi);
@@ -798,7 +805,7 @@ function attemptAscension(isAuto = false, silent = false) {
       playBreakthroughSound('ascend');
       const rewards = [
         `✨ 特别事件：${stage.eventTitle}`,
-        ...(usedArray ? [`⚡ 避雷阵耗 -${fmt(arrayCost)} 灵石 (额外+10%修为)`] : []),
+        ...(usedArray ? [`⚡ 避雷阵耗 -${fmt(arrayCost)} 灵石 (额外+20%修为)`] : []),
         `🌩️ 渡劫淬体 +${(tribBonusPct * 100).toFixed(1)}% 新境修为`,
         `+${fmt(jadeReward)} 💎 仙玉`,
         `+${stage.chestReward} 🎁 机缘秘宝`,
@@ -917,6 +924,7 @@ function doReincarnate() {
   state.subIdx = 0;
   state.qi = 0;
   state.stones = 0;
+  state.peakStones = 0;
   state.worldId = 'w_cangwu';
   state.unlockedWorlds = ['w_cangwu'];
   state.artifactId = 'art_0';
@@ -970,6 +978,7 @@ function openChests(count = 1) {
     totalJade += Math.max(1, Math.round((1 + Math.floor(state.realmIdx * 0.45) + Math.random() * 2) * getJadeMultiplier()));
   }
   state.stones += totalStones;
+  if (state.stones > (state.peakStones || 0)) state.peakStones = state.stones;
   state.jade += totalJade;
   addLog(`🎁 开启 <span class="feed-strong">${toOpen} 个机缘秘宝</span> → <span class="feed-amber">+${fmt(totalStones)} 灵石</span>，<span class="feed-emerald">+${fmt(totalJade)} 仙玉</span>！`, 'treasure');
   showToast(`🎁 +${fmt(totalStones)} 灵石，+${fmt(totalJade)} 仙玉`, 'emerald');

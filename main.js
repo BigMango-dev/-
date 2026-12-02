@@ -332,7 +332,7 @@ if (DOM.thunderArrayBtn) {
     const pct = Math.round(getThunderArrayRatio(nextR) * 100);
     showToast(
       state.useThunderArray
-        ? `⚡ 已开启渡劫避雷阵：大境渡劫/飞升扣 ${pct}% 灵石（可倒欠！负债禁止轮回），失败损半 / 成功额外 +10% 修为！`
+        ? `⚡ 已开启渡劫避雷阵：大境渡劫/飞升扣 ${pct}% 灵石（可倒欠！负债禁止轮回），失败损半 / 成功额外 +20% 修为（按峰值计费并减耗80%）！`
         : '已关闭渡劫避雷阵',
       state.useThunderArray ? 'fuchsia' : 'cyan'
     );

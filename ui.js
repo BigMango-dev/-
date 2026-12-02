@@ -1549,10 +1549,10 @@ function flushHUD() {
       DOM.thunderArrayBtn.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="text-xs sm:text-sm font-black">🔒 渡劫避雷阵 · 负债锁定</span><span class="px-2 py-0.5 rounded-full bg-rose-500/30 text-[10px] font-mono">还清灵石解锁</span></div>`;
       DOM.thunderArrayBtn.className = 'col-span-2 py-3 px-3.5 rounded-2xl bg-rose-950/75 border-2 border-rose-500/65 text-rose-200 text-left transition';
     } else if (state.useThunderArray) {
-      DOM.thunderArrayBtn.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="text-xs sm:text-sm font-black text-amber-200">⚡ 渡劫避雷阵：已开启</span><span class="px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/60 text-amber-100 text-[10px] font-mono font-bold">扣 ${taRatioPct}% (${fmt(taCost)})</span></div><div class="text-[11px] text-purple-100/90 mt-1">大境渡劫/飞升生效：失败损半 · 成功额外 +10% 修为（可倒欠灵石）</div>`;
+      DOM.thunderArrayBtn.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="text-xs sm:text-sm font-black text-amber-200">⚡ 渡劫避雷阵：已开启</span><span class="px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/60 text-amber-100 text-[10px] font-mono font-bold">耗 ${fmt(taCost)} (已减80%)</span></div><div class="text-[11px] text-purple-100/90 mt-1">按本境峰值锁定计费（防烧光逃债）：失败损半 · 成功额外 +20% 修为</div>`;
       DOM.thunderArrayBtn.className = 'col-span-2 py-3 px-3.5 rounded-2xl bg-gradient-to-r from-purple-700/55 via-fuchsia-700/45 to-amber-600/40 border-2 border-amber-300 text-white text-left transition active:scale-[0.98] shadow-[0_0_20px_rgba(192,132,252,0.45)]';
     } else {
-      DOM.thunderArrayBtn.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="text-xs sm:text-sm font-black text-purple-100">⚡ 渡劫避雷阵：已关闭</span><span class="px-2 py-0.5 rounded-full bg-purple-500/25 border border-purple-400/50 text-purple-200 text-[10px] font-mono font-bold">渡劫扣 ${taRatioPct}% 灵石</span></div><div class="text-[11px] text-slate-300 mt-1">点击开启：渡劫失败损耗减半 / 成功额外 +10% 新境修为</div>`;
+      DOM.thunderArrayBtn.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="text-xs sm:text-sm font-black text-purple-100">⚡ 渡劫避雷阵：已关闭</span><span class="px-2 py-0.5 rounded-full bg-purple-500/25 border border-purple-400/50 text-purple-200 text-[10px] font-mono font-bold">耗 ${fmt(taCost)} (减耗80%)</span></div><div class="text-[11px] text-slate-300 mt-1">点击开启：渡劫失败损耗减半 / 成功额外 +20% 新境修为（可倒欠）</div>`;
       DOM.thunderArrayBtn.className = 'col-span-2 py-3 px-3.5 rounded-2xl bg-gradient-to-r from-purple-950/75 via-xian-850 to-indigo-950/75 hover:brightness-115 border-2 border-purple-400/60 text-purple-100 text-left transition active:scale-[0.98] shadow-[0_0_14px_rgba(168,85,247,0.22)]';
     }
   }
@@ -3728,11 +3728,13 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
     }
     rafId = requestAnimationFrame(loopNormal);
   } else {
-    // 模式二：连续3次渡劫失败 -> 10秒狂点抗劫 QTE（最高 +25.0% 几率）
+    // 模式二：连续3次渡劫失败 -> 10秒狂点抗劫 QTE（基础上限 +25.0%，每多失败1次上限再 +5.0%！）
     tribQteActive = true;
     let mashCount = 0;
-    const MAX_BONUS = 0.25;
-    const PER_TAP = 0.005; // 50次达满额 +25.0%
+    const extraCapSteps = Math.max(0, streak - 3);
+    const MAX_BONUS = Math.min(1.0, 0.25 + extraCapSteps * 0.05);
+    const maxBonusPctStr = (MAX_BONUS * 100).toFixed(1);
+    const PER_TAP = 0.005; // 每按1次 +0.5%
 
     badge.textContent = isAutoQte ? `🔥 自动抗劫 · 连败${streak}次` : `🔥 连败${streak}次 · 逆天抗劫`;
     badge.className = 'inline-block px-3.5 py-1 rounded-full text-xs font-black tracking-[0.2em] uppercase border bg-amber-500/30 border-amber-300 text-amber-100';
@@ -3740,8 +3742,8 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
     waveEl.className = 'text-base sm:text-xl font-black tracking-widest text-amber-300 drop-shadow-[0_0_12px_rgba(253,224,71,0.85)]';
     timerPill.textContent = '剩余 10.0s';
     subEl.textContent = isAutoQte
-      ? `连续 ${streak} 次渡劫受阻！10 秒内狂点下方按钮（或连按空格）最高可额外增加 +25.0% 成功率；若未点击，倒计时结束将自动结算并默默关闭。`
-      : '连续 3 次渡劫受阻，彻底激发潜能！10 秒内疯狂点击下方按钮（或连按空格）抗衡天雷，最高额外增加 +25.0% 渡劫成功率！';
+      ? `连续 ${streak} 次渡劫受阻！10 秒内狂点下方按钮（或连按空格）最高可额外增加 +${maxBonusPctStr}% 成功率；若未点击，倒计时结束将自动结算并默默关闭。`
+      : '连续 3 次渡劫受阻，彻底激发潜能！10 秒内疯狂点击下方按钮（或连按空格）抗衡天雷，最高额外增加 +${maxBonusPctStr}% 渡劫成功率！';
     bonusWrap.classList.remove('hidden');
     qteBox.classList.remove('hidden');
     strikeNowBtn.classList.add('hidden');
@@ -3752,7 +3754,7 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
       bonusEl.textContent = `+${(bonus * 100).toFixed(1)}%`;
       totalEl.textContent = `${(total * 100).toFixed(1)}%`;
       mashLbl.textContent = bonus >= MAX_BONUS
-        ? `⚡ 抗劫之力已满 (+25.0% · 已按 ${mashCount} 次)`
+        ? `⚡ 抗劫之力已满 (+${maxBonusPctStr}% · 已按 ${mashCount} 次)`
         : `⚡ 狂点运转功法 · 抗衡天雷！(已按 ${mashCount} 次 · +${(bonus * 100).toFixed(1)}%)`;
       if (bonus >= MAX_BONUS) {
         strikeNowBtn.classList.remove('hidden');
@@ -3782,7 +3784,7 @@ function showThunderTribulationPopout({ tribName, baseChance, isAscend = false, 
         spark.className = 'trib-counter-burst absolute px-2.5 py-0.5 rounded-full bg-amber-400/35 border border-amber-200/85 text-amber-100 font-mono font-black text-xs';
         spark.style.left = `${34 + Math.random() * 32}%`;
         spark.style.top = `${38 + Math.random() * 24}%`;
-        spark.textContent = bonus >= MAX_BONUS ? '⚡ MAX +25%!' : '⚡ +0.5% 抗劫';
+        spark.textContent = bonus >= MAX_BONUS ? `⚡ MAX +${maxBonusPctStr}%!` : '⚡ +0.5% 抗劫';
         tapFx.appendChild(spark);
         while (tapFx.children.length > 6) tapFx.firstChild.remove();
         setTimeout(() => spark.remove(), 460);
