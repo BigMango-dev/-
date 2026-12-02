@@ -706,13 +706,13 @@ function getBurnStoneCost(tier = state.burnTier) {
   return Math.max(floorCost, pctCost);
 }
 
-// 渡劫避雷阵：随境界消耗 200% ~ 500% 当前灵石（带 50x 基础单次灵石保底，允许倒欠灵石！）
+// 渡劫避雷阵：随境界消耗 100% ~ 250% 峰值灵石（带 50x 基础单次灵石保底，仅失败扣费、允许倒欠！）
 function getThunderArrayRatio(targetRealmIdx = state.realmIdx + 1) {
   const r = Math.max(4, Math.floor(targetRealmIdx || 4));
-  if (r >= 21) return 5.0; // 超脱/终极/无尽：500%
-  if (r >= 17) return 4.0; // 至高：400%
-  if (r >= 9)  return 3.0; // 仙界：300%
-  return 2.0;              // 人界（化神~渡劫）：200%
+  if (r >= 21) return 2.5; // 超脱/终极/无尽：250%
+  if (r >= 17) return 1.5; // 至高：150%
+  if (r >= 9)  return 1.3; // 仙界：130%
+  return 1.0;              // 人界（化神~渡劫）：100%
 }
 
 function getThunderArrayCost(targetRealmIdx = state.realmIdx + 1) {
@@ -720,7 +720,7 @@ function getThunderArrayCost(targetRealmIdx = state.realmIdx + 1) {
   const peak = Math.max(0, state.stones, state.peakStones || 0);
   const floorCost = Math.max(5000, Math.round(getBaseTickStone() * 50));
   const pctCost = Math.floor(peak * ratio);
-  // 原价计费（200%~500% 峰值灵石，仅渡劫失败时扣费，成功不收费）
+  // 原价计费（100%~250% 峰值灵石，仅渡劫失败时扣费，成功不收费）
   return Math.max(5000, Math.max(floorCost, pctCost));
 }
 
