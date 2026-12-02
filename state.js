@@ -263,9 +263,8 @@ function getQiRequired(realmIdx = state.realmIdx, subIdx = state.subIdx) {
     subScales = [1.0, 3.2, 8.5, 20.0];     // 仙界断崖
   }
   const subScale = subScales[subIdx] || subScales[3];
-  const prestigeTax = 1 + state.prestige * 0.12;
   const diffMult = getQiRealmDifficultyMult(realmIdx);
-  const rawQi = r.baseQi * subScale * prestigeTax * diffMult;
+  const rawQi = r.baseQi * subScale * diffMult;
   return Math.max(1, Math.floor(Math.min(1e305, Number.isFinite(rawQi) ? rawQi : 1e305)));
 }
 
