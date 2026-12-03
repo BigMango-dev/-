@@ -373,7 +373,7 @@ const RELIC_TIERS = [
   { id: 'fabao',   name: '法宝',           reqPrestige: 3,           baseRate: 0.0011,   badgeCls: 'bg-violet-500/25 text-violet-200 border-violet-400/45',  cardCls: 'border-violet-500/45 bg-violet-950/25', desc: '可收入体内温养，威力巨大，元婴及以上方能发挥威能。' },
   { id: 'lingbao', name: '通天灵宝 / 古宝', reqPrestige: 6, baseRate: 0.00022,  badgeCls: 'bg-amber-500/25 text-amber-200 border-amber-400/50',     cardCls: 'border-amber-500/50 bg-amber-950/25', desc: '蕴含法则之力与器灵，足以成为宗门镇派之宝。' },
   { id: 'xianqi',  name: '仙器 / 神器',    reqPrestige: 10,    baseRate: 0.000035, badgeCls: 'bg-rose-500/25 text-rose-200 border-rose-400/60',        cardCls: 'border-rose-500/55 bg-rose-950/30', desc: '超越凡俗界限，具备毁天灭地之能，掉率极其稀少！' },
-  { id: 'supreme', name: '先天至宝',       reqPrestige: 15,       baseRate: 0.0000008,badgeCls: 'bg-gradient-to-r from-amber-400/35 to-fuchsia-500/35 text-amber-100 border-amber-300', cardCls: 'border-amber-300/80 bg-gradient-to-br from-fuchsia-950/60 via-amber-950/40 to-indigo-950/60', desc: '开天辟地孕育的无上至宝，全境界全界域皆可掉落，唯一获取无需升级！' }
+  { id: 'supreme', name: '先天至宝',       reqPrestige: 15,       baseRate: 0.00000006,badgeCls: 'bg-gradient-to-r from-amber-400/35 to-fuchsia-500/35 text-amber-100 border-amber-300', cardCls: 'border-amber-300/80 bg-gradient-to-br from-fuchsia-950/60 via-amber-950/40 to-indigo-950/60', desc: '开天辟地孕育的无上至宝，全境界全界域皆可掉落，唯一获取无需升级！' }
 ];
 
 const RELICS = [
