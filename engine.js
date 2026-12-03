@@ -159,7 +159,7 @@ function rollRelicDrops(trials = 1, silent = false, rateBoost = 1) {
       icon: sup.icon,
       title: `寻得先天至宝「${sup.name}」`,
       subtitle: sup.desc,
-      rewards: ['唯一至宝 · 随大境界自动变强', '轮回永久保留', '诸天顶级气运']
+      rewards: ['唯一至宝 · 固定独立乘区', '轮回永久保留', '诸天顶级气运']
     });
   }
 

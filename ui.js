@@ -2399,16 +2399,16 @@ function renderRelicsTab(container) {
         <div>
           <div class="flex items-center justify-between gap-1">
             <span class="font-black text-sm text-amber-200">${rel.icon} ${rel.name}</span>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-400/30 text-amber-100">共鸣 第${state.realmIdx + 1}境</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-400/30 text-amber-100">先天至宝</span>
           </div>
           <p class="text-[11px] text-amber-100/90 mt-1.5 leading-relaxed">${rel.desc}</p>
           <div class="mt-2 pt-2 border-t border-white/10 space-y-1">
-            <div class="text-[10px] font-bold text-amber-300">✨ 当前「${shortRealmName}」威能：</div>
+            <div class="text-[10px] font-bold text-amber-300">✨ 永久独立威能：</div>
             <div class="flex flex-wrap gap-1 text-[10px] font-mono">${liveTags.join('')}</div>
           </div>
         </div>
         <div class="text-[10px] font-mono text-emerald-300 font-bold">
-          ✨ 唯一至宝 · 随大境界突破自动暴涨
+          ✨ 唯一至宝 · 固定独立乘区永久生效
         </div>
       </div>
     `;
