@@ -2180,7 +2180,7 @@ function renderPetsTab(container) {
     }
     const r = getPetTierLiveRate(t.id) * 100;
     const txt = r >= 0.1 ? `${r.toFixed(2)}%` : `${r.toFixed(4)}%`;
-    return `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono border ${t.badgeCls}">${t.name}: ${txt}</span>`;
+    return `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono border ${t.badgeCls}">${t.name}: ${txt}${t.id === 'supreme' ? ' (恒定)' : ''}</span>`;
   }).join('');
 
   // 2. 四大品阶上古灵宠图鉴（从洪荒神兽到灵兽）

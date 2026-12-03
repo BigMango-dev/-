@@ -136,10 +136,10 @@ function rollRelicDrops(trials = 1, silent = false, rateBoost = 1) {
   const n = Math.max(1, trials);
   const droppedSupreme = [];
 
-  // 1. 最高境界 · 三大先天至宝（单次总判定，命中后随机抽 1 件未拥有至宝，不再按件数叠加！）
+  // 1. 最高境界 · 三大先天至宝（概率绝对恒定，不受气运及秘宝/飞升 rateBoost 增幅，单次总判定！）
   const unownedSupreme = RELICS.filter(r => r.unique && !(state.relics[r.id] > 0));
   if (unownedSupreme.length > 0) {
-    const pSup = Math.min(0.005, getRelicTierLiveRate('supreme') * rateBoost);
+    const pSup = getRelicTierLiveRate('supreme');
     const chance = n === 1 ? pSup : (1 - Math.pow(1 - pSup, n));
     if (Math.random() < chance) {
       const sup = unownedSupreme[Math.floor(Math.random() * unownedSupreme.length)];
@@ -1180,7 +1180,7 @@ function resolveRandomEvent(choiceIdx, isTimeout = false) {
         addLog(`🌌 ${tag}<span class="feed-emerald">深入太古秘境满载而归！</span>消耗 -${fmt(ev.cost)} 灵石，获 <span class="feed-emerald">+${fmt(jadeGain)} 仙玉</span> 与 <span class="feed-amber">+2 机缘秘宝</span>！`, 'treasure');
         if (Math.random() < 0.012) {
           rollRelicDrops(1, false, 2.5);
-        } else if (state.prestige >= 15 && Math.random() < 0.00001) {
+        } else if (state.prestige >= 15 && Math.random() < getRelicTierLiveRate('supreme')) {
           const unownedSup = RELICS.filter(r => r.unique && !(state.relics[r.id] > 0));
           if (unownedSup.length > 0) {
             const sup = unownedSup[Math.floor(Math.random() * unownedSup.length)];

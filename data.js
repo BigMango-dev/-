@@ -373,7 +373,7 @@ const RELIC_TIERS = [
   { id: 'fabao',   name: '法宝',           reqPrestige: 3,           baseRate: 0.0011,   badgeCls: 'bg-violet-500/25 text-violet-200 border-violet-400/45',  cardCls: 'border-violet-500/45 bg-violet-950/25', desc: '可收入体内温养，威力巨大，元婴及以上方能发挥威能。' },
   { id: 'lingbao', name: '通天灵宝 / 古宝', reqPrestige: 6, baseRate: 0.00022,  badgeCls: 'bg-amber-500/25 text-amber-200 border-amber-400/50',     cardCls: 'border-amber-500/50 bg-amber-950/25', desc: '蕴含法则之力与器灵，足以成为宗门镇派之宝。' },
   { id: 'xianqi',  name: '仙器 / 神器',    reqPrestige: 10,    baseRate: 0.000035, badgeCls: 'bg-rose-500/25 text-rose-200 border-rose-400/60',        cardCls: 'border-rose-500/55 bg-rose-950/30', desc: '超越凡俗界限，具备毁天灭地之能，掉率极其稀少！' },
-  { id: 'supreme', name: '先天至宝',       reqPrestige: 15,       baseRate: 0.00000006,badgeCls: 'bg-gradient-to-r from-amber-400/35 to-fuchsia-500/35 text-amber-100 border-amber-300', cardCls: 'border-amber-300/80 bg-gradient-to-br from-fuchsia-950/60 via-amber-950/40 to-indigo-950/60', desc: '开天辟地孕育的无上至宝，全境界全界域皆可掉落，唯一获取无需升级！' }
+  { id: 'supreme', name: '先天至宝',       reqPrestige: 15,       baseRate: 0.0000005, badgeCls: 'bg-gradient-to-r from-amber-400/35 to-fuchsia-500/35 text-amber-100 border-amber-300', cardCls: 'border-amber-300/80 bg-gradient-to-br from-fuchsia-950/60 via-amber-950/40 to-indigo-950/60', desc: '开天辟地孕育的无上至宝，掉率绝对恒定、不受任何气运与秘宝增幅，唯一获取无需升级！' }
 ];
 
 const RELICS = [
@@ -397,45 +397,45 @@ const RELICS = [
   { id: 'r_xq_1', tier: 'xianqi',  name: '炼妖仙壶',     icon: '🫖', qiPerLv: 0.45, stonePerLv: 0.70, jadePerLv: 0.55, luckPerLv: 0.40, critPerLv: 0,     desc: '仙界神器，吞纳妖灵化为无尽资粮，每级 +70% 灵石、+55% 仙玉、+40% 宝物掉率！' },
   { id: 'r_xq_2', tier: 'xianqi',  name: '昊天仙塔',     icon: '🗼', qiPerLv: 0.90, stonePerLv: 0.50, jadePerLv: 0.38, luckPerLv: 0,    critPerLv: 0,     desc: '镇压九霄仙气，每级 +90% 修为、+50% 灵石、+38% 仙玉！' },
   { id: 'r_xq_3', tier: 'xianqi',  name: '东皇太一铃',   icon: '🎐', qiPerLv: 0.65, stonePerLv: 0.65, jadePerLv: 0.65, luckPerLv: 0.45, critPerLv: 0.015, desc: '铃音震碎诸天因果，全属性暴增并额外增幅轮回道果！', karmaPerLv: 0.18 },
-  // 最高境界 · 三大先天至宝（唯一获取，固定独立乘区不随境界膨胀，全境全图极低概率掉落！）
+  // 最高境界 · 三大先天至宝（唯一获取，固定独立乘区不随境界膨胀，掉率恒定不受气运增幅！）
   {
     id: 'rel_yudie', tier: 'supreme', unique: true, name: '造化玉碟', icon: '💠',
-    qiMult: 3.0, qiGrowth: 1.0,
-    stoneMult: 1.0, stoneGrowth: 1.0,
-    jadeMult: 1.5, jadePerRealm: 0,
-    karmaAdd: 0.80, karmaPerRealm: 0,
-    luckAdd: 1.00, luckPerRealm: 0,
+    qiMult: 4.5, qiGrowth: 1.0,
+    stoneMult: 1.5, stoneGrowth: 1.0,
+    jadeMult: 2.0, jadePerRealm: 0,
+    karmaAdd: 1.50, karmaPerRealm: 0,
+    luckAdd: 1.50, luckPerRealm: 0,
     critAdd: 0, critPerRealm: 0, critCap: 0,
     critMultAdd: 0, critMultPerRealm: 0,
     cdCut: 0, cdPerRealm: 0, cdCap: 0,
     petExpMult: 1.0, petExpPerRealm: 0,
-    desc: '【唯一先天至宝 · 固定独立乘区】铭刻三千大道法则！永久提供独立 3.0x 修为、1.5x 仙玉，气运 +100%，轮回道果 +80%！'
+    desc: '【唯一先天至宝 · 固定独立乘区】铭刻三千大道法则！永久提供独立 4.5x 修为、1.5x 灵石、2.0x 仙玉，气运 +150%，轮回道果 +150%！'
   },
   {
     id: 'rel_hundun', tier: 'supreme', unique: true, name: '混沌钟', icon: '🔔',
-    qiMult: 1.5, qiGrowth: 1.0,
-    stoneMult: 3.5, stoneGrowth: 1.0,
-    jadeMult: 2.0, jadePerRealm: 0,
-    karmaAdd: 1.20, karmaPerRealm: 0,
-    luckAdd: 0.80, luckPerRealm: 0,
+    qiMult: 2.5, qiGrowth: 1.0,
+    stoneMult: 5.0, stoneGrowth: 1.0,
+    jadeMult: 2.5, jadePerRealm: 0,
+    karmaAdd: 2.00, karmaPerRealm: 0,
+    luckAdd: 1.20, luckPerRealm: 0,
     critAdd: 0, critPerRealm: 0, critCap: 0,
     critMultAdd: 0, critMultPerRealm: 0,
-    cdCut: 0.25, cdPerRealm: 0, cdCap: 0.25,
+    cdCut: 0.35, cdPerRealm: 0, cdCap: 0.35,
     petExpMult: 1.0, petExpPerRealm: 0,
-    desc: '【唯一先天至宝 · 固定独立乘区】镇压鸿蒙气运！永久提供独立 1.5x 修为、3.5x 灵石、2.0x 仙玉，调息 -0.25s，道果 +120%，气运 +80%！'
+    desc: '【唯一先天至宝 · 固定独立乘区】镇压鸿蒙气运！永久提供独立 2.5x 修为、5.0x 灵石、2.5x 仙玉，调息 -0.35s，道果 +200%，气运 +120%！'
   },
   {
     id: 'rel_kaitian', tier: 'supreme', unique: true, name: '开天斧', icon: '🪓',
-    qiMult: 2.5, qiGrowth: 1.0,
-    stoneMult: 2.5, stoneGrowth: 1.0,
-    jadeMult: 1.3, jadePerRealm: 0,
-    karmaAdd: 0.60, karmaPerRealm: 0,
-    luckAdd: 0.70, luckPerRealm: 0,
-    critAdd: 0.15, critPerRealm: 0, critCap: 0.15,
-    critMultAdd: 1.5, critMultPerRealm: 0,
+    qiMult: 3.5, qiGrowth: 1.0,
+    stoneMult: 3.5, stoneGrowth: 1.0,
+    jadeMult: 1.8, jadePerRealm: 0,
+    karmaAdd: 1.20, karmaPerRealm: 0,
+    luckAdd: 1.00, luckPerRealm: 0,
+    critAdd: 0.20, critPerRealm: 0, critCap: 0.20,
+    critMultAdd: 2.5, critMultPerRealm: 0,
     cdCut: 0, cdPerRealm: 0, cdCap: 0,
-    petExpMult: 2.0, petExpPerRealm: 0,
-    desc: '【唯一先天至宝 · 固定独立乘区】盘古开天无上杀伐至宝！永久提供独立 2.5x 修为/灵石、1.3x 仙玉、2.0x 灵宠经验，暴击 +15%，暴伤 +1.5x！'
+    petExpMult: 3.0, petExpPerRealm: 0,
+    desc: '【唯一先天至宝 · 固定独立乘区】盘古开天无上杀伐至宝！永久提供独立 3.5x 修为/灵石、1.8x 仙玉、3.0x 灵宠经验，暴击 +20%，暴伤 +2.5x，道果 +120%！'
   }
 ];
 

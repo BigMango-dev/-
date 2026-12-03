@@ -637,8 +637,8 @@ function getRelicTierLiveRate(tierId) {
   if (tier.reqPrestige && state.prestige < tier.reqPrestige) return 0;
   const luck = getTreasureLuckMultiplier();
   if (tierId === 'supreme') {
-    // 先天至宝始终保持极低彩票级概率（受气运平方根微弱增益，最高不超过 8x 倍率）
-    return tier.baseRate * Math.min(8, Math.sqrt(luck));
+    // 先天至宝概率绝对恒定，不受任何气运倍率增幅
+    return tier.baseRate;
   }
   const caps = { faqi: 0.35, lingqi: 0.15, fabao: 0.05, lingbao: 0.015, xianqi: 0.003 };
   return Math.min(caps[tierId] || 0.25, tier.baseRate * luck);
