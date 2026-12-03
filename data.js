@@ -355,7 +355,28 @@ const SPIRIT_PETS = [
   { id: 'pet_taotie',   tierId: 'ruishou',   tier: '上古凶兽', name: '上古饕餮', icon: '👹', qiPerLv: 0.25, stonePerLv: 0.42, jadePerLv: 0.26, luckPerLv: 0.18, critAdd: 0.025, cdCut: 0,    desc: '吞噬天地灵脉的太古凶兽，为主人疯狂掠夺海量灵石与秘宝！' },
   // 洪荒 / 太初神兽
   { id: 'pet_kunpeng',  tierId: 'honghuang', tier: '洪荒神兽', name: '扶摇鲲鹏', icon: '🦅', qiPerLv: 0.36, stonePerLv: 0.32, jadePerLv: 0.28, luckPerLv: 0.24, critAdd: 0.02,  cdCut: 0.08, desc: '扶摇直上九万里，缩减调息时间并带来惊人的修为与气运加成。' },
-  { id: 'pet_zulong',   tierId: 'honghuang', tier: '太初祖兽', name: '太初祖龙', icon: '🐲', qiPerLv: 0.58, stonePerLv: 0.58, jadePerLv: 0.48, luckPerLv: 0.38, critAdd: 0.03,  cdCut: 0.10, desc: '万龙之祖，洪荒霸主！全维度逆天加持，修为、灵石与寻宝皆如天助！' }
+  { id: 'pet_zulong',   tierId: 'honghuang', tier: '太初祖兽', name: '太初祖龙', icon: '🐲', qiPerLv: 0.58, stonePerLv: 0.58, jadePerLv: 0.48, luckPerLv: 0.38, critAdd: 0.03,  cdCut: 0.10, desc: '万龙之祖，洪荒霸主！全维度逆天加持，修为、灵石与寻宝皆如天助！' },
+  { id: 'pet_yuanfeng', tierId: 'honghuang', tier: '太初祖兽', name: '太初元凤', icon: '🦚', qiPerLv: 0.56, stonePerLv: 0.44, jadePerLv: 0.62, luckPerLv: 0.34, critAdd: 0.025, cdCut: 0.08, desc: '飞禽之祖，涅槃真火燃尽九霄！大幅暴涨仙玉、修为与顿悟暴击，并缩减调息。' },
+  { id: 'pet_baize',    tierId: 'honghuang', tier: '太初神兽', name: '太初白泽', icon: '🦄', qiPerLv: 0.48, stonePerLv: 0.52, jadePerLv: 0.50, luckPerLv: 0.52, critAdd: 0.02,  cdCut: 0.09, desc: '通晓万物之情、洞悉诸天秘藏的太初瑞祖！极大幅度提升寻宝气运与全资源产出。' }
+];
+
+// 灵宠品阶独立乘区（主战位享 100%，每个护法副位贡献其超出 1.0x 部分的 40%，随等级 Lv.1 -> Lv.250 线性成长，总乘区严格低于终极三圣体！）
+const PET_TIER_IND_MULT = {
+  lingshou:  { qiMin: 1.05, qiMax: 1.50, stoneMin: 1.05, stoneMax: 1.50, jadeMin: 1.02, jadeMax: 1.25 },
+  sixiang:   { qiMin: 1.15, qiMax: 2.00, stoneMin: 1.15, stoneMax: 2.00, jadeMin: 1.05, jadeMax: 1.50 },
+  ruishou:   { qiMin: 1.25, qiMax: 2.80, stoneMin: 1.25, stoneMax: 2.80, jadeMin: 1.10, jadeMax: 1.80 },
+  honghuang: { qiMin: 1.40, qiMax: 3.80, stoneMin: 1.40, stoneMax: 3.80, jadeMin: 1.15, jadeMax: 2.20 }
+};
+
+// 灵宠护法副位解锁世数（5世解锁第1位，15世解锁第2位；护法位享 1.5x 线性属性、40% 独立乘区增益与 50% 吐纳经验）
+const PET_GUARDIAN_UNLOCK_PRESTIGE = [5, 15];
+
+// 灵宠品阶羁绊共鸣（集齐同品阶全部灵宠永久激活独立乘区！）
+const PET_BONDS = [
+  { id: 'bond_lingshou',  tierId: 'lingshou',  name: '山林灵兽同心', icon: '🌿', qiMult: 1.15, stoneMult: 1.15, jadeMult: 1.00, karmaMult: 1.00, critMultAdd: 0,    chestMult: 1.00, desc: '集齐全部 3 只灵兽：独立 1.15x 修为与灵石。' },
+  { id: 'bond_sixiang',   tierId: 'sixiang',   name: '四象归元大阵', icon: '☯️', qiMult: 1.45, stoneMult: 1.45, jadeMult: 1.00, karmaMult: 1.00, critMultAdd: 0.50, chestMult: 1.00, desc: '集齐全部 4 只四象圣兽：独立 1.45x 修为与灵石，顿悟暴击伤害 +0.5x！' },
+  { id: 'bond_ruishou',   tierId: 'ruishou',   name: '太古瑞凶共鸣', icon: '🔥', qiMult: 1.00, stoneMult: 1.60, jadeMult: 1.35, karmaMult: 1.00, critMultAdd: 0,    chestMult: 1.30, desc: '集齐全部 3 只上古瑞/凶兽：独立 1.60x 灵石、1.35x 仙玉，开启机缘秘宝收益 +30%！' },
+  { id: 'bond_honghuang', tierId: 'honghuang', name: '洪荒太初四尊', icon: '👑', qiMult: 2.20, stoneMult: 2.20, jadeMult: 1.65, karmaMult: 1.35, critMultAdd: 0,    chestMult: 1.00, desc: '集齐全部 4 只洪荒/太初神兽：独立 2.20x 修为与灵石、1.65x 仙玉、1.35x 轮回道果！' }
 ];
 
 // 提升灵宠结缘概率的奇物（不直接买灵宠，只提高遇见上古神兽的机缘）

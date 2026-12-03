@@ -1571,15 +1571,18 @@ function flushHUD() {
   setText('eqArt', DOM.eqArtifact, getArtifact().name);
   const apObj = state.activePet ? SPIRIT_PETS.find(x => x.id === state.activePet) : null;
   let apLabel = '未出战';
+  const gCnt = (getPetBonuses().activeGuardians || []).length;
   if (apObj && (state.pets[apObj.id] || 0) > 0) {
     const pLv = state.pets[apObj.id];
     if (pLv >= PET_MAX_LEVEL) {
-      apLabel = `${apObj.icon} ${apObj.name} Lv.${PET_MAX_LEVEL}(满)`;
+      apLabel = `${apObj.icon} ${apObj.name} Lv.${PET_MAX_LEVEL}(满)${gCnt > 0 ? ` +${gCnt}护法` : ''}`;
     } else {
       const pReq = getPetExpRequired(apObj.id, pLv);
       const pPct = Math.min(99.9, ((state.petExp[apObj.id] || 0) / Math.max(1, pReq)) * 100).toFixed(0);
-      apLabel = `${apObj.icon} ${apObj.name} Lv.${pLv} (${pPct}%)`;
+      apLabel = `${apObj.icon} ${apObj.name} Lv.${pLv} (${pPct}%)${gCnt > 0 ? ` +${gCnt}护法` : ''}`;
     }
+  } else if (gCnt > 0) {
+    apLabel = `仅护法 (${gCnt}只)`;
   }
   setText('actPet', DOM.activePet, apLabel);
   setText('nextHint', DOM.nextRealmHint, getNextRealmLabel());
@@ -2149,6 +2152,10 @@ function renderPillsTab(container) {
 function renderPetsTab(container) {
   const petLuckMult = getPetLuckMultiplier();
   const ownedCnt = SPIRIT_PETS.filter(p => (state.pets[p.id] || 0) > 0).length;
+  const petB = getPetBonuses();
+  const maxGuards = getMaxGuardianSlots(state.prestige);
+  const guards = petB.activeGuardians || [];
+  const bondStatuses = getPetBondStatuses();
 
   // 1. 提升灵宠结缘概率升级卡片
   const luckCards = PET_LUCK_UPGRADES.map(u => {
@@ -2180,10 +2187,24 @@ function renderPetsTab(container) {
     }
     const r = getPetTierLiveRate(t.id) * 100;
     const txt = r >= 0.1 ? `${r.toFixed(2)}%` : `${r.toFixed(4)}%`;
-    return `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono border ${t.badgeCls}">${t.name}: ${txt}${t.id === 'supreme' ? ' (恒定)' : ''}</span>`;
+    return `<span class="px-2 py-0.5 rounded-md text-[10px] font-mono border ${t.badgeCls}">${t.name}: ${txt}</span>`;
   }).join('');
 
-  // 2. 四大品阶上古灵宠图鉴（从洪荒神兽到灵兽）
+  // 2. 灵宠品阶羁绊共鸣面板
+  const bondCards = bondStatuses.map(st => {
+    const b = st.bond;
+    return `
+      <div class="p-3 rounded-xl border ${st.active ? 'border-amber-400/70 bg-gradient-to-br from-amber-500/15 via-fuchsia-500/10 to-xian-850 shadow' : 'border-slate-800 bg-xian-950/75 opacity-80'} space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-black text-xs sm:text-sm ${st.active ? 'text-amber-200' : 'text-slate-300'}">${b.icon} ${b.name}</span>
+          <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold ${st.active ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50' : 'bg-slate-800 text-slate-400'}">${st.active ? '✨ 已激活' : `${st.ownedCount}/${st.totalCount}`}</span>
+        </div>
+        <p class="text-[11px] ${st.active ? 'text-slate-200' : 'text-slate-400'} leading-snug">${b.desc}</p>
+      </div>
+    `;
+  }).join('');
+
+  // 3. 四大品阶上古灵宠图鉴（从洪荒/太初神兽到灵兽）
   const tierOrder = ['honghuang', 'ruishou', 'sixiang', 'lingshou'];
   const tierSections = tierOrder.map(tid => {
     const tObj = PET_TIERS.find(t => t.id === tid);
@@ -2192,15 +2213,25 @@ function renderPetsTab(container) {
       const lv = state.pets[pet.id] || 0;
       const owned = lv > 0;
       const isAct = owned && state.activePet === pet.id;
-      const mult = isAct ? 2 : 1;
+      const isGuard = owned && !isAct && guards.includes(pet.id);
+      const mult = isAct ? 2.0 : (isGuard ? 1.5 : 1.0);
 
       const statPills = [];
       if (owned) {
+        const ind = getSinglePetIndMult(pet.id, lv);
+        if (isAct) {
+          statPills.push(`<span class="px-1.5 py-0.5 rounded bg-cyan-500/25 border border-cyan-400/45 text-cyan-100 font-bold">主战独立 ${ind.qiMult.toFixed(2)}x 修/石 · ${ind.jadeMult.toFixed(2)}x 玉</span>`);
+        } else if (isGuard) {
+          const gQi = 1 + (ind.qiMult - 1) * 0.40;
+          const gJd = 1 + (ind.jadeMult - 1) * 0.40;
+          statPills.push(`<span class="px-1.5 py-0.5 rounded bg-indigo-500/25 border border-indigo-400/45 text-indigo-100 font-bold">护法独立 +${((gQi - 1) * 100).toFixed(0)}% 修/石 · +${((gJd - 1) * 100).toFixed(0)}% 玉</span>`);
+        } else {
+          statPills.push(`<span class="px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300">主战可得 ${ind.qiMult.toFixed(2)}x 独立修/石</span>`);
+        }
         if (pet.qiPerLv > 0)    statPills.push(`<span class="px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300">+${Math.round(pet.qiPerLv * lv * mult * 100)}% 修为</span>`);
         if (pet.stonePerLv > 0) statPills.push(`<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">+${Math.round(pet.stonePerLv * lv * mult * 100)}% 灵石</span>`);
         if (pet.jadePerLv > 0)  statPills.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300">+${Math.round(pet.jadePerLv * lv * mult * 100)}% 仙玉</span>`);
         if (pet.luckPerLv > 0)  statPills.push(`<span class="px-1.5 py-0.5 rounded bg-fuchsia-500/15 text-fuchsia-300">+${Math.round(pet.luckPerLv * lv * mult * 100)}% 寻宝</span>`);
-        if (pet.btAdd > 0)      statPills.push(`<span class="px-1.5 py-0.5 rounded bg-yellow-500/15 text-yellow-200">+${(pet.btAdd * mult * 100).toFixed(1)}% 破境</span>`);
         if (pet.critAdd > 0)    statPills.push(`<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300">+${(pet.critAdd * mult * 100).toFixed(1)}% 暴击</span>`);
         if (pet.cdCut > 0)      statPills.push(`<span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300">-${(pet.cdCut * mult).toFixed(2)}s 调息</span>`);
       }
@@ -2212,34 +2243,54 @@ function renderPetsTab(container) {
         const curExp = isMax ? 1 : (state.petExp[pet.id] || 0);
         const ratio = isMax ? 1 : Math.max(0, Math.min(1, curExp / Math.max(1, req)));
         const expLabel = isMax ? `Lv.${PET_MAX_LEVEL} 满级大圆满` : `${fmt(curExp)} / ${fmt(req)} (${(ratio * 100).toFixed(1)}%)`;
+        const statusTxt = isMax
+          ? '✨ 修为圆满'
+          : isAct
+            ? '🔥 主战修炼中 (100%经验)'
+            : isGuard
+              ? '🛡️ 护法修炼中 (50%经验)'
+              : '休养中（上阵可获经验）';
         expBarHtml = `
           <div class="mt-2.5 space-y-1">
             <div class="flex items-center justify-between text-[10px] font-mono">
-              <span class="${isAct ? 'text-amber-300 font-bold' : 'text-slate-400'}">${isMax ? '✨ 修为圆满' : isAct ? '🔥 出战修炼中' : '休养中（出战可获经验）'}</span>
+              <span class="${isAct ? 'text-amber-300 font-bold' : isGuard ? 'text-indigo-300 font-bold' : 'text-slate-400'}">${statusTxt}</span>
               <span data-pet-exp-text="${pet.id}" class="text-teal-300">${expLabel}</span>
             </div>
             <div class="w-full h-1.5 bg-xian-950 rounded-full overflow-hidden border border-slate-800">
-              <div data-pet-exp-bar="${pet.id}" class="cd-gpu-bar h-full w-full ${isMax ? 'bg-gradient-to-r from-amber-300 to-fuchsia-400' : 'bg-gradient-to-r from-emerald-400 to-amber-300'}" style="transform: scaleX(${ratio});"></div>
+              <div data-pet-exp-bar="${pet.id}" class="cd-gpu-bar h-full w-full ${isMax ? 'bg-gradient-to-r from-amber-300 to-fuchsia-400' : isGuard ? 'bg-gradient-to-r from-indigo-400 to-cyan-300' : 'bg-gradient-to-r from-emerald-400 to-amber-300'}" style="transform: scaleX(${ratio});"></div>
             </div>
           </div>
         `;
       }
 
+      const guardBtnLabel = maxGuards <= 0
+        ? '🔒 5世开护法'
+        : isGuard
+          ? '🛡️ 护法中'
+          : '设为护法';
+
       return `
-        <div class="p-3.5 rounded-xl border ${isAct ? 'border-amber-400 bg-amber-500/10 shadow-lg' : owned ? tObj.cardCls : 'border-dashed border-slate-800 bg-xian-950/75 opacity-65'} flex flex-col justify-between gap-2.5">
+        <div class="p-3.5 rounded-xl border ${isAct ? 'border-amber-400 bg-amber-500/10 shadow-lg' : isGuard ? 'border-indigo-400 bg-indigo-500/10 shadow' : owned ? tObj.cardCls : 'border-dashed border-slate-800 bg-xian-950/75 opacity-65'} flex flex-col justify-between gap-2.5">
           <div>
             <div class="flex items-center justify-between gap-2">
               <span class="font-black text-sm ${owned ? 'text-white' : 'text-slate-400'}">${pet.icon} ${owned ? pet.name : '？？？'}</span>
               <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${owned ? 'bg-black/45 text-amber-300' : 'bg-slate-900 text-slate-500'}">${owned ? `Lv.${lv}/${PET_MAX_LEVEL}` : '未结缘'}</span>
             </div>
-            <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">${owned ? pet.desc : '打坐吐纳或开启机缘秘宝有几率结缘认主（不可购买，出战后随吐纳获取经验升级）。'}</p>
+            <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">${owned ? pet.desc : '打坐吐纳或开启机缘秘宝有几率结缘认主（不可购买，上阵后随吐纳获取经验升级）。'}</p>
             ${owned ? `<div class="flex flex-wrap gap-1 mt-2 text-[10px] font-mono">${statPills.join('')}</div>` : ''}
             ${expBarHtml}
           </div>
           ${owned ? `
-            <button data-pet-deploy="${pet.id}" class="w-full py-2 px-3 rounded-xl font-extrabold text-xs transition active:scale-95 ${
-              isAct ? 'bg-amber-400 text-slate-950 shadow' : 'bg-emerald-600 hover:bg-emerald-500 text-white'
-            }">${isAct ? '⭐ 出战中（2x 加成 + 获取经验）' : '派遣出战（2x 加成 + 获取经验）'}</button>
+            <div class="grid grid-cols-12 gap-1.5">
+              <button data-pet-deploy="${pet.id}" class="col-span-7 py-2 px-2 rounded-xl font-extrabold text-xs transition active:scale-95 ${
+                isAct ? 'bg-amber-400 text-slate-950 shadow' : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+              }">${isAct ? '⭐ 主战中 (2x)' : '派遣主战 (2x)'}</button>
+              <button data-pet-guard="${pet.id}" ${maxGuards <= 0 ? 'disabled' : ''} class="col-span-5 py-2 px-2 rounded-xl font-extrabold text-[11px] transition active:scale-95 ${
+                isGuard
+                  ? 'bg-indigo-400 text-slate-950 shadow'
+                  : 'bg-indigo-600/80 hover:bg-indigo-500 text-white disabled:bg-xian-950 disabled:text-slate-500 disabled:border disabled:border-slate-800'
+              }">${guardBtnLabel}</button>
+            </div>
           ` : ''}
         </div>
       `;
@@ -2256,17 +2307,33 @@ function renderPetsTab(container) {
     `;
   }).join('');
 
+  const nextGuardHint = maxGuards === 0 ? '（5世/15世各开1位）' : maxGuards === 1 ? '（15世开第2位）' : '（已全开）';
+
   container.innerHTML = `
     <div class="space-y-5">
       <div class="p-3.5 rounded-2xl bg-gradient-to-r from-teal-500/15 via-emerald-500/15 to-amber-500/15 border border-teal-400/40 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div class="font-black text-sm text-teal-200">🐉 上古灵宠园（随机结缘 · 仅出战灵宠随吐纳升级 · 最高 ${PET_MAX_LEVEL} 级）</div>
-            <div class="text-xs text-slate-300 mt-0.5">当前灵宠结缘倍率：<strong class="text-emerald-300 font-mono">${petLuckMult.toFixed(2)}x</strong> • 已结缘 <strong class="text-amber-300 font-mono">${ownedCnt}/${SPIRIT_PETS.length}</strong> • 出战灵宠享 <strong>2x 翻倍效果</strong></div>
+            <div class="font-black text-sm text-teal-200">🐉 上古灵宠园（主战 + 护法独立乘区 · 品阶羁绊共鸣 · 最高 ${PET_MAX_LEVEL} 级）</div>
+            <div class="text-xs text-slate-300 mt-0.5">当前灵宠结缘倍率：<strong class="text-emerald-300 font-mono">${petLuckMult.toFixed(2)}x</strong> • 已结缘 <strong class="text-amber-300 font-mono">${ownedCnt}/${SPIRIT_PETS.length}</strong> • 护法位 <strong class="text-indigo-300 font-mono">${guards.length}/${maxGuards}</strong><span class="text-[10px] text-slate-400">${nextGuardHint}</span></div>
           </div>
           <span class="text-[11px] font-mono text-slate-300">累计结缘: ${fmt(state.totalPetsFound || 0)} 次</span>
         </div>
+        <div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
+          <span class="px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/45 text-cyan-100 font-bold">总独立修为: ${petB.qiMult.toFixed(2)}x</span>
+          <span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/45 text-amber-100 font-bold">总独立灵石: ${petB.stoneMult.toFixed(2)}x</span>
+          <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/45 text-emerald-100 font-bold">总独立仙玉: ${petB.jadeMult.toFixed(2)}x</span>
+          ${petB.karmaMult > 1.001 ? `<span class="px-2 py-0.5 rounded-md bg-fuchsia-500/20 border border-fuchsia-400/45 text-fuchsia-100 font-bold">独立道果: ${petB.karmaMult.toFixed(2)}x</span>` : ''}
+          ${petB.critMultAdd > 0 ? `<span class="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-400/45 text-rose-100 font-bold">暴伤 +${petB.critMultAdd.toFixed(1)}x</span>` : ''}
+          ${petB.chestMult > 1.001 ? `<span class="px-2 py-0.5 rounded-md bg-yellow-500/20 border border-yellow-400/45 text-yellow-100 font-bold">秘宝收益 +${Math.round((petB.chestMult - 1) * 100)}%</span>` : ''}
+        </div>
         <div class="flex flex-wrap gap-1.5">${rateChips}</div>
+      </div>
+
+      <!-- 灵宠品阶羁绊共鸣 -->
+      <div class="space-y-2">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">✨ 品阶羁绊共鸣（集齐对应品阶全部灵宠永久激活独立乘区）</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${bondCards}</div>
       </div>
 
       <div class="space-y-2.5">
@@ -2304,16 +2371,49 @@ function renderPetsTab(container) {
   container.querySelectorAll('[data-pet-deploy]').forEach(btn => {
     btn.onclick = () => {
       const pid = btn.dataset.petDeploy;
-      state.activePet = (state.activePet === pid) ? null : pid;
-      const pet = SPIRIT_PETS.find(x => x.id === pid);
-      if (state.activePet && pet) showToast(`🐉「${pet.name}」已出战，灵宠加成翻倍！`, 'amber');
+      if (state.activePet === pid) {
+        state.activePet = null;
+      } else {
+        state.activePet = pid;
+        if (Array.isArray(state.guardianPets)) {
+          state.guardianPets = state.guardianPets.filter(g => g !== pid);
+        }
+        const pet = SPIRIT_PETS.find(x => x.id === pid);
+        if (pet) showToast(`🐉「${pet.name}」已设为主战灵宠，享 2x 线性加成与独立乘区！`, 'amber');
+      }
+      saveGame(false);
+      hudDirty = true;
+      flushHUD();
+      renderActiveTab();
+    };
+  });
+  container.querySelectorAll('[data-pet-guard]').forEach(btn => {
+    btn.onclick = () => {
+      const pid = btn.dataset.petGuard;
+      const maxG = getMaxGuardianSlots(state.prestige);
+      if (maxG <= 0) {
+        showToast('需完成 5 世轮回方可解锁第 1 个护法副位！', 'amber');
+        return;
+      }
+      if (!Array.isArray(state.guardianPets)) state.guardianPets = [];
+      if (state.guardianPets.includes(pid)) {
+        state.guardianPets = state.guardianPets.filter(g => g !== pid);
+      } else {
+        if (state.activePet === pid) state.activePet = null;
+        if (state.guardianPets.length >= maxG) {
+          state.guardianPets.shift();
+        }
+        state.guardianPets.push(pid);
+        const pet = SPIRIT_PETS.find(x => x.id === pid);
+        if (pet) showToast(`🛡️「${pet.name}」已入驻护法副位（1.5x 属性 + 50% 经验 + 独立乘区）！`, 'cyan');
+      }
+      saveGame(false);
       hudDirty = true;
       flushHUD();
       renderActiveTab();
     };
   });
 }
-
 function renderRelicsTab(container) {
   const luckMult = getTreasureLuckMultiplier();
   const ownedNormal = RELICS.filter(r => !r.unique && (state.relics[r.id] || 0) > 0).length;

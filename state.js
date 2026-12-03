@@ -36,7 +36,8 @@ function defaultState() {
     physiqueArts: pArts,
     pets,               // 上古灵宠等级 (0 = 未结缘, 最高 250 级)
     petExp,             // 上古灵宠当前等级经验
-    activePet: null,    // 当前出战灵宠 ID (效果翻倍)
+    activePet: null,    // 当前出战灵宠 ID (效果翻倍 + 100% 独立乘区与经验)
+    guardianPets: [],   // 护法副位灵宠 ID 列表 (5世/15世各开1位：1.5x 线性 + 40% 独立乘区 + 50% 经验)
     relics,             // 宝物等级 (重复获得自动升级；先天至宝最高1级)
     luckUpgrades: { lu_compass: 0, lu_eye: 0, lu_array: 0 },
     petLuckUpgrades: { plu_incense: 0, plu_bell: 0, plu_altar: 0 },
@@ -165,6 +166,17 @@ function mergeState(parsed) {
     state.pets[pet.id] = Math.min(PET_MAX_LEVEL, Math.floor(safeNum(state.pets[pet.id], 0, 0)));
     if (state.pets[pet.id] >= PET_MAX_LEVEL) state.petExp[pet.id] = 0;
   });
+  if (state.activePet && !(state.pets[state.activePet] > 0)) state.activePet = null;
+  const maxGSlots = getMaxGuardianSlots(state.prestige);
+  const rawGuards = Array.isArray(p.guardianPets) ? p.guardianPets : [];
+  const cleanGuards = [];
+  for (const gid of rawGuards) {
+    if (cleanGuards.length >= maxGSlots) break;
+    if (gid && gid !== state.activePet && (state.pets[gid] || 0) > 0 && SPIRIT_PETS.some(x => x.id === gid) && !cleanGuards.includes(gid)) {
+      cleanGuards.push(gid);
+    }
+  }
+  state.guardianPets = cleanGuards;
 }
 
 function saveGame(notify = false) {
@@ -552,12 +564,55 @@ function getPetExpRequired(petId, lv) {
   return Math.max(500, Math.floor(750 * tierMult * Math.pow(1.060, curLv - 1) * (1 + (curLv - 1) * 0.20)));
 }
 
+function getMaxGuardianSlots(prestige = state.prestige) {
+  const p = Math.max(0, Math.floor(prestige || 0));
+  let slots = 0;
+  for (const req of PET_GUARDIAN_UNLOCK_PRESTIGE) {
+    if (p >= req) slots++;
+  }
+  return slots;
+}
+
+// 计算单只灵宠在当前等级下的主战独立乘区（Lv.1 -> Lv.250 线性成长）
+function getSinglePetIndMult(petId, lv = (state.pets && state.pets[petId]) || 0) {
+  const pet = SPIRIT_PETS.find(x => x.id === petId);
+  if (!pet || lv <= 0) return { qiMult: 1, stoneMult: 1, jadeMult: 1 };
+  const cfg = PET_TIER_IND_MULT[pet.tierId] || PET_TIER_IND_MULT.lingshou;
+  const t = Math.max(0, Math.min(1, (lv - 1) / Math.max(1, PET_MAX_LEVEL - 1)));
+  return {
+    qiMult: cfg.qiMin + (cfg.qiMax - cfg.qiMin) * t,
+    stoneMult: cfg.stoneMin + (cfg.stoneMax - cfg.stoneMin) * t,
+    jadeMult: cfg.jadeMin + (cfg.jadeMax - cfg.jadeMin) * t
+  };
+}
+
+// 获取全部灵宠品阶羁绊状态
+function getPetBondStatuses() {
+  return PET_BONDS.map(bond => {
+    const reqPets = SPIRIT_PETS.filter(p => p.tierId === bond.tierId);
+    const ownedCount = reqPets.filter(p => (state.pets[p.id] || 0) > 0).length;
+    return {
+      bond,
+      ownedCount,
+      totalCount: reqPets.length,
+      active: reqPets.length > 0 && ownedCount >= reqPets.length
+    };
+  });
+}
+
 function getPetBonuses() {
   let qi = 0, stone = 0, jade = 0, luck = 0, crit = 0, bt = 0, cdCut = 0;
+  const maxG = getMaxGuardianSlots(state.prestige);
+  const guards = (Array.isArray(state.guardianPets) ? state.guardianPets : [])
+    .filter(gid => gid && gid !== state.activePet && (state.pets[gid] || 0) > 0)
+    .slice(0, maxG);
+
   for (const pet of SPIRIT_PETS) {
     const lv = state.pets[pet.id] || 0;
     if (lv <= 0) continue;
-    const mult = (state.activePet === pet.id) ? 2 : 1;
+    const isAct = state.activePet === pet.id;
+    const isGuard = !isAct && guards.includes(pet.id);
+    const mult = isAct ? 2.0 : (isGuard ? 1.5 : 1.0);
     qi += lv * pet.qiPerLv * mult;
     stone += lv * pet.stonePerLv * mult;
     jade += lv * pet.jadePerLv * mult;
@@ -566,7 +621,47 @@ function getPetBonuses() {
     bt += 0;
     cdCut += (pet.cdCut || 0) * mult;
   }
-  return { qi, stone, jade, luck, crit, bt, cdCut };
+
+  // 方案一：主战位 + 护法副位独立乘区（护法位按超出 1.0x 部分的 40% 叠加，严格控制上限）
+  let lineupQi = 1, lineupStone = 1, lineupJade = 1;
+  if (state.activePet && (state.pets[state.activePet] || 0) > 0) {
+    const actM = getSinglePetIndMult(state.activePet, state.pets[state.activePet]);
+    lineupQi = actM.qiMult;
+    lineupStone = actM.stoneMult;
+    lineupJade = actM.jadeMult;
+  }
+  for (const gid of guards) {
+    const gM = getSinglePetIndMult(gid, state.pets[gid]);
+    lineupQi += (gM.qiMult - 1) * 0.40;
+    lineupStone += (gM.stoneMult - 1) * 0.40;
+    lineupJade += (gM.jadeMult - 1) * 0.40;
+  }
+
+  // 方案三：品阶羁绊共鸣独立乘区
+  let bondQiMult = 1, bondStoneMult = 1, bondJadeMult = 1, bondKarmaMult = 1;
+  let critMultAdd = 0, chestMult = 1;
+  for (const st of getPetBondStatuses()) {
+    if (!st.active) continue;
+    bondQiMult *= st.bond.qiMult;
+    bondStoneMult *= st.bond.stoneMult;
+    bondJadeMult *= st.bond.jadeMult;
+    bondKarmaMult *= st.bond.karmaMult;
+    critMultAdd += st.bond.critMultAdd || 0;
+    chestMult *= st.bond.chestMult || 1;
+  }
+
+  return {
+    qi, stone, jade, luck, crit, bt, cdCut,
+    lineupQi, lineupStone, lineupJade,
+    bondQiMult, bondStoneMult, bondJadeMult, bondKarmaMult,
+    qiMult: lineupQi * bondQiMult,
+    stoneMult: lineupStone * bondStoneMult,
+    jadeMult: lineupJade * bondJadeMult,
+    karmaMult: bondKarmaMult,
+    critMultAdd,
+    chestMult,
+    activeGuardians: guards
+  };
 }
 
 // 计算先天至宝随当前大境界（realmIdx 0..26）自动成长后的实时属性
@@ -786,7 +881,7 @@ function getQiMultiplier() {
   const karmaQiMult = 1 + kQiLv * 0.03;
   const linearPerm = 1 + state.prestige * 0.20 + kQiLv * 0.35 + pb.qi + petB.qi + relB.qiAdd + getVeinBonuses().qi + getJadeSanctuaryBonuses().qi;
   const ascendMult = getCurrentAscensionStats().qiMult;
-  return art.qiMult * (pill ? pill.qiMult : 1) * linearPerm * karmaQiMult * ascendMult * relB.qiMult * pb.qiMult * getActiveEventQiMult();
+  return art.qiMult * (pill ? pill.qiMult : 1) * linearPerm * karmaQiMult * ascendMult * relB.qiMult * pb.qiMult * (petB.qiMult || 1) * getActiveEventQiMult();
 }
 
 function getStoneMultiplier() {
@@ -799,14 +894,14 @@ function getStoneMultiplier() {
   const karmaStoneMult = 1 + kStoneLv * 0.10;
   const linearPerm = 1 + state.prestige * 0.25 + kStoneLv * 0.50 + pb.stone + petB.stone + relB.stoneAdd + getVeinBonuses().stone;
   const ascendMult = getCurrentAscensionStats().stoneMult;
-  return art.stoneMult * (pill ? pill.stoneMult : 1) * linearPerm * karmaStoneMult * ascendMult * relB.stoneMult * pb.stoneMult;
+  return art.stoneMult * (pill ? pill.stoneMult : 1) * linearPerm * karmaStoneMult * ascendMult * relB.stoneMult * pb.stoneMult * (petB.stoneMult || 1);
 }
 
 function getJadeMultiplier() {
   const pb = getPhysiqueBonuses();
   const petB = getPetBonuses();
   const relB = getRelicBonuses();
-  return (1 + state.karmaPerks.k_jade * 0.25 + pb.jade + petB.jade + relB.jadeAdd) * relB.jadeMult * pb.jadeMult * getCurrentAscensionStats().jadeMult;
+  return (1 + state.karmaPerks.k_jade * 0.25 + pb.jade + petB.jade + relB.jadeAdd) * relB.jadeMult * pb.jadeMult * (petB.jadeMult || 1) * getCurrentAscensionStats().jadeMult;
 }
 
 function getKarmaOnReincarnate(includePreview = false) {
@@ -814,13 +909,14 @@ function getKarmaOnReincarnate(includePreview = false) {
   const reqR = getReincarnateReqRealm(state.prestige);
   if (!includePreview && state.realmIdx < reqR) return 0;
   const pb = getPhysiqueBonuses();
+  const petB = getPetBonuses();
   const relB = getRelicBonuses();
   const ascMult = getCurrentAscensionStats().karmaMult;
   const subMult = 1 + state.subIdx * 0.20;
   const rawBase = 4 * Math.pow(1.52, Math.max(0, state.realmIdx - 4)) * subMult * ascMult;
   const base = Math.floor(Math.min(1e280, Number.isFinite(rawBase) ? rawBase : 1e280));
   const perkKarmaMult = 1 + (state.karmaPerks.k_karma || 0) * 0.15;
-  const total = base * (1 + pb.karma + relB.karmaAdd + getJadeSanctuaryBonuses().karma) * pb.karmaMult * perkKarmaMult;
+  const total = base * (1 + pb.karma + relB.karmaAdd + getJadeSanctuaryBonuses().karma) * pb.karmaMult * (petB.karmaMult || 1) * perkKarmaMult;
   return Math.max(1, Math.floor(Math.min(1e300, Number.isFinite(total) ? total : 1e300)));
 }
 

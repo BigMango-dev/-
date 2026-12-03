@@ -342,7 +342,7 @@ function performMeditate(silent = false, batchScale = 1) {
   const relB = getRelicBonuses();
   const critChance = Math.min(0.95, (hasBlood ? 0.22 : 0.05) + phB.critAdd + petB.crit + relB.critAdd + getCurrentAscensionStats().critAdd);
   const isCrit = Math.random() < critChance;
-  const critMult = isCrit ? ((hasBlood ? 2.1 : 1.8) + phB.critMultAdd + relB.critMultAdd) : 1.0;
+  const critMult = isCrit ? ((hasBlood ? 2.1 : 1.8) + phB.critMultAdd + relB.critMultAdd + (petB.critMultAdd || 0)) : 1.0;
 
   // 🔥 多档燃石修炼超载判定（灵石不足或负债时自动暂停等待，保留档位，蓄够灵石后自动继续燃烧！）
   let activeBurnCfg = BURN_TIERS[0];
@@ -398,14 +398,20 @@ function performMeditate(silent = false, batchScale = 1) {
     }
   }
 
-  // 出战灵宠随吐纳获取经验（仅当前出战灵宠可获得经验，最高 250 级）
-  if (state.activePet && (state.pets[state.activePet] || 0) > 0 && state.pets[state.activePet] < PET_MAX_LEVEL) {
+  // 出战与护法灵宠随吐纳获取经验（主战 100% 经验，护法副位 50% 经验，最高 250 级）
+  const activeCanExp = state.activePet && (state.pets[state.activePet] || 0) > 0 && state.pets[state.activePet] < PET_MAX_LEVEL;
+  const guardIdsForExp = (petB.activeGuardians || []).filter(gid => (state.pets[gid] || 0) > 0 && state.pets[gid] < PET_MAX_LEVEL);
+  if (activeCanExp || guardIdsForExp.length > 0) {
     const veinPetMult = 1 + getVeinBonuses().petExp + getJadeSanctuaryBonuses().petExp;
     const burnPetMult = activeBurnCfg.petMult;
     const petExpGain = Math.max(1, Math.round(
       (5 + state.realmIdx * 1.5) * (isCrit ? 1.35 : 1.0) * (pill ? 1.15 : 1.0) * (state.ascended ? 1.2 : 1.0) * veinPetMult * burnPetMult * (relB.petExpMult || 1) * (phB.petExpMult || 1) * scale
     ));
-    grantPetExp(state.activePet, petExpGain, silent);
+    if (activeCanExp) grantPetExp(state.activePet, petExpGain, silent);
+    const guardExpGain = Math.max(1, Math.round(petExpGain * 0.50));
+    for (const gid of guardIdsForExp) {
+      grantPetExp(gid, guardExpGain, silent);
+    }
   }
 
   // 宝物与三大先天至宝寻宝判定 + 上古灵宠结缘判定（三档「燃界」额外 +1 次判定）
@@ -995,9 +1001,10 @@ function openChests(count = 1) {
   const realm = getRealm();
   let totalStones = 0;
   let totalJade = 0;
+  const petChestMult = getPetBonuses().chestMult || 1.0;
   for (let i = 0; i < toOpen; i++) {
-    totalStones += Math.round(90 * world.stoneMult * realm.stoneBonus * 0.5 * getStoneMultiplier() * (0.8 + Math.random() * 0.5));
-    totalJade += Math.max(1, Math.round((1 + Math.floor(state.realmIdx * 0.45) + Math.random() * 2) * getJadeMultiplier()));
+    totalStones += Math.round(90 * world.stoneMult * realm.stoneBonus * 0.5 * getStoneMultiplier() * petChestMult * (0.8 + Math.random() * 0.5));
+    totalJade += Math.max(1, Math.round((1 + Math.floor(state.realmIdx * 0.45) + Math.random() * 2) * getJadeMultiplier() * petChestMult));
   }
   state.stones += totalStones;
   if (state.stones > (state.peakStones || 0)) state.peakStones = state.stones;
