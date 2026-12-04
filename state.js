@@ -257,26 +257,40 @@ function getReincarnateReqRealm(prestige = state.prestige) {
   return Math.min(26, 20 + Math.floor((p - 30) / 5)); // 第31次+：界尊起每5世+1境
 }
 
+const HIGH_REALM_DIFF_MULT = {
+  17: 55000.0, // 准圣
+  18: 38000.0, // 圣人
+  19: 12000.0, // 道祖
+  20: 6200.0,  // 界尊
+  21: 2300.0,  // 宙尊（9体质正常挂机约1天）
+  22: 630.0,   // 祭道境（约1.1天）
+  23: 100.0,   // 无极境（约1.2天）
+  24: 24.5,    // 彼岸境（约1.4天）
+  25: 4.2,     // 万古唯一（约1.7天）
+  26: 1.4      // 创世大天尊（约2.1天）
+};
+
 function getQiRealmDifficultyMult(r) {
   if (r <= 3)  return 0.35 * Math.pow(1.55, r);      // 炼气~元婴：前期平滑但每破大境均有明显跃升
   if (r <= 8)  return 2.20 * Math.pow(1.90, r - 4);  // 化神~渡劫：每破大境修为门槛大幅拔高
   if (r <= 16) return 65.0 * Math.pow(2.15, r - 9);  // 仙界：境境如天堑
-  if (r <= 20) return 55000.0 * Math.pow(2.85, r - 17);
-  return 6.0e6 * Math.pow(3.80, Math.min(45, r - 21));
+  if (HIGH_REALM_DIFF_MULT[r] !== undefined) return HIGH_REALM_DIFF_MULT[r];
+  // 无尽升阶（第27境起）：baseQi每阶60x，平滑衔接至约15x/阶净增幅
+  return Math.max(1e-12, 1.4 * Math.pow(0.25, Math.min(40, r - 26)));
 }
 
-// 当前小境界所需修为：前期轻快，仙界/至高/超脱呈断崖式跃升以消化高阶乘区
+// 当前小境界所需修为：前期轻快，至高/超脱段按9体质约1天一境平滑递进
 function getQiRequired(realmIdx = state.realmIdx, subIdx = state.subIdx) {
   const r = getRealmByIdx(realmIdx);
   let subScales = [1.0, 2.5, 5.5, 12.0];   // 人界后期（化神~渡劫）
   if (realmIdx <= 3) {
     subScales = [1.0, 2.0, 4.0, 8.0];      // 人界前期（炼气~元婴）：小境跨度放缓
   } else if (realmIdx >= 21) {
-    subScales = [1.0, 8.0, 45.0, 200.0];   // 超脱/终极绝壁
+    subScales = [1.0, 4.0, 12.0, 35.0];    // 超脱/终极/无尽
   } else if (realmIdx >= 17) {
-    subScales = [1.0, 5.5, 22.0, 80.0];    // 至高天堑
+    subScales = [1.0, 3.5, 10.0, 28.0];    // 至高
   } else if (realmIdx >= 9) {
-    subScales = [1.0, 3.2, 8.5, 20.0];     // 仙界断崖
+    subScales = [1.0, 3.2, 8.5, 20.0];     // 仙界
   }
   const subScale = subScales[subIdx] || subScales[3];
   const diffMult = getQiRealmDifficultyMult(realmIdx);
