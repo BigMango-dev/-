@@ -344,34 +344,97 @@ function performMeditate(silent = false, batchScale = 1) {
   const isCrit = Math.random() < critChance;
   const critMult = isCrit ? ((hasBlood ? 2.1 : 1.8) + phB.critMultAdd + relB.critMultAdd + (petB.critMultAdd || 0)) : 1.0;
 
-  // 🔥 多档燃石修炼超载判定（灵石不足或负债时自动暂停等待，保留档位，蓄够灵石后自动继续燃烧！）
+  const totalTicksBatch = Math.max(1, Math.round(scale));
+  const stonePerTick = Math.max(1,
+    (6 * world.stoneMult + flat.stoneAdd) * realm.stoneBonus * 0.35 * getStoneMultiplier() * critMult * (0.9 + Math.random() * 0.2)
+  );
+  const stoneGain = Math.max(1, Math.round(stonePerTick * totalTicksBatch));
+
+  // 🔥 多档燃石修炼超载判定（支持后台/离线批量按实际可负担次数逐次结算，不再因整批买不起而全部跳过！）
   let activeBurnCfg = BURN_TIERS[0];
   let burnSpent = 0;
-  if ((state.burnTier || 0) > 0 && state.stones > 0) {
-    const needCost = Math.round(getBurnStoneCost(state.burnTier) * scale);
-    if (state.stones >= needCost) {
-      state.stones -= needCost;
-      burnSpent = needCost;
-      activeBurnCfg = getBurnTierCfg(state.burnTier);
+  let burnedTicks = 0;
+  const reqBurnTier = state.burnTier || 0;
+  if (reqBurnTier > 0) {
+    const cfg = getBurnTierCfg(reqBurnTier);
+    const baseTick = getBaseTickStone();
+    const floorCost = Math.max(cfg.tier === 1 ? 80 : cfg.tier === 2 ? 400 : 1500, Math.round(baseTick * cfg.baseMult));
+    if (totalTicksBatch === 1) {
+      if (state.stones > 0) {
+        const singleCost = getBurnStoneCost(reqBurnTier);
+        if (state.stones >= singleCost) {
+          state.stones -= singleCost;
+          burnSpent = singleCost;
+          burnedTicks = 1;
+          activeBurnCfg = cfg;
+        }
+      }
+      state.stones += stoneGain;
+    } else {
+      let simStones = state.stones;
+      let rem = totalTicksBatch;
+      // 1) 负债状态下先偿还债务
+      if (simStones < 0 && stonePerTick > 0) {
+        const payTicks = Math.min(rem, Math.ceil(-simStones / stonePerTick));
+        simStones += payTicks * stonePerTick;
+        rem -= payTicks;
+      }
+      // 2) 百分比消耗阶段（持有灵石 * pct > floorCost）
+      if (cfg.pct > 0 && rem > 0 && simStones > 0) {
+        let steps = 0;
+        while (rem > 0 && Math.floor(simStones * cfg.pct) > floorCost && steps < 400) {
+          const c = Math.floor(simStones * cfg.pct);
+          simStones = simStones - c + stonePerTick;
+          burnSpent += c;
+          burnedTicks++;
+          rem--;
+          steps++;
+        }
+        if (rem > 0 && Math.floor(simStones * cfg.pct) > floorCost) {
+          const r = 1 - cfg.pct;
+          const rPow = Math.pow(r, rem);
+          const sEnd = simStones * rPow + stonePerTick * (1 - rPow) / cfg.pct;
+          const cTot = Math.max(0, Math.floor(simStones + rem * stonePerTick - sEnd));
+          burnSpent += cTot;
+          burnedTicks += rem;
+          simStones = sEnd;
+          rem = 0;
+        }
+      }
+      // 3) 保底消耗阶段（攒够 floorCost 即自动烧 1 次）
+      if (rem > 0) {
+        const maxB = floorCost > 0 ? Math.floor((simStones + Math.max(0, rem - 1) * stonePerTick) / floorCost) : rem;
+        const k = Math.max(0, Math.min(rem, maxB));
+        const cTot = k * floorCost;
+        burnSpent += cTot;
+        burnedTicks += k;
+        simStones = simStones + rem * stonePerTick - cTot;
+      }
+      state.stones = Math.round(simStones);
+      if (burnedTicks > 0) activeBurnCfg = cfg;
     }
+  } else {
+    state.stones += stoneGain;
   }
-  const burnedThisTick = activeBurnCfg.tier > 0;
-  const burnQiMult = activeBurnCfg.qiMult;
+
+  const burnedThisTick = burnedTicks > 0;
+  const effectiveBurnQiMult = burnedThisTick
+    ? ((totalTicksBatch - burnedTicks) + burnedTicks * activeBurnCfg.qiMult) / totalTicksBatch
+    : 1.0;
+  const effectiveBurnPetMult = burnedThisTick
+    ? ((totalTicksBatch - burnedTicks) + burnedTicks * activeBurnCfg.petMult) / totalTicksBatch
+    : 1.0;
 
   const qiGain = Math.max(1, Math.round(
-    (world.qiBase + flat.qiAdd) * getQiMultiplier() * critMult * burnQiMult * (0.92 + Math.random() * 0.16) * scale
-  ));
-  const stoneGain = Math.max(1, Math.round(
-    (6 * world.stoneMult + flat.stoneAdd) * realm.stoneBonus * 0.35 * getStoneMultiplier() * critMult * (0.9 + Math.random() * 0.2) * scale
+    (world.qiBase + flat.qiAdd) * getQiMultiplier() * critMult * effectiveBurnQiMult * (0.92 + Math.random() * 0.16) * totalTicksBatch
   ));
 
   const reqQi = getQiRequired();
   const wasReady = state.qi >= reqQi;
   // 允许最多溢出至 125% 上限，避免挂机溢出浪费但必须手动破境
   state.qi = Math.min(Math.floor(reqQi * 1.25), state.qi + qiGain);
-  state.stones += stoneGain;
   if (state.stones > (state.peakStones || 0)) state.peakStones = state.stones;
-  state.totalTicks += Math.round(scale);
+  state.totalTicks += totalTicksBatch;
 
   if (!silent) {
     triggerMeditateAnim();
@@ -403,7 +466,7 @@ function performMeditate(silent = false, batchScale = 1) {
   const guardIdsForExp = (petB.activeGuardians || []).filter(gid => (state.pets[gid] || 0) > 0 && state.pets[gid] < PET_MAX_LEVEL);
   if (activeCanExp || guardIdsForExp.length > 0) {
     const veinPetMult = 1 + getVeinBonuses().petExp + getJadeSanctuaryBonuses().petExp;
-    const burnPetMult = activeBurnCfg.petMult;
+    const burnPetMult = effectiveBurnPetMult;
     const petExpGain = Math.max(1, Math.round(
       (5 + state.realmIdx * 1.5) * (isCrit ? 1.35 : 1.0) * (pill ? 1.15 : 1.0) * (state.ascended ? 1.2 : 1.0) * veinPetMult * burnPetMult * (relB.petExpMult || 1) * (phB.petExpMult || 1) * scale
     ));
@@ -415,7 +478,7 @@ function performMeditate(silent = false, batchScale = 1) {
   }
 
   // 宝物与三大先天至宝寻宝判定 + 上古灵宠结缘判定（三档「燃界」额外 +1 次判定）
-  const extraTrials = activeBurnCfg.extraRoll > 0 ? Math.round(scale * activeBurnCfg.extraRoll) : 0;
+  const extraTrials = (burnedTicks > 0 && activeBurnCfg.extraRoll > 0) ? Math.round(burnedTicks * activeBurnCfg.extraRoll) : 0;
   rollRelicDrops(scale + extraTrials, silent, 1);
   rollPetDrops(scale + extraTrials, silent, 1);
 
