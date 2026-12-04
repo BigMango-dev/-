@@ -57,6 +57,7 @@ function defaultState() {
     useJadeGuard: false,// 是否启用仙玉护道
     autoMeditate: false,
     autoBreakthrough: false,
+    skipTribulationAnim: false,
     hideMaxedArts: false,
     hideMaxedPhysiqueArts: false,
     sfxEnabled: true,
@@ -129,6 +130,7 @@ function mergeState(parsed) {
     minorFailStreak: Math.floor(safeNum(p.minorFailStreak, 0, 0)),
     useJadeGuard: Boolean(p.useJadeGuard),
     autoBreakthrough: Boolean(p.autoBreakthrough),
+    skipTribulationAnim: Boolean(p.skipTribulationAnim),
     hideMaxedArts: Boolean(p.hideMaxedArts),
     hideMaxedPhysiqueArts: Boolean(p.hideMaxedPhysiqueArts),
     pills: sanitizeMap(p.pills, Object.fromEntries(PILLS.map(x => [x.id, x.id === 'p_qi' ? 5 : 0]))),

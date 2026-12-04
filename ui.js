@@ -38,6 +38,7 @@ const DOM = {
   jadeGuardBtn: document.getElementById('btn-jade-guard'),
   burnStonesBtn: document.getElementById('btn-burn-stones'),
   thunderArrayBtn: document.getElementById('btn-thunder-array'),
+  skipTribBtn: document.getElementById('btn-skip-trib'),
   chestCnt: document.getElementById('quick-chest-count'),
   chestDot: document.getElementById('chest-ready-dot'),
   prestigeDot: document.getElementById('prestige-ready-dot'),
@@ -1434,30 +1435,36 @@ function flushHUD() {
     const pend = getPendingAscensionStage();
     const pctStr = `${(getBreakthroughChance() * 100).toFixed(1)}%`;
     const tribName = getTribulationName(pend.toRealmIdx);
-    const hasRescue = (state.tribFailStreak || 0) >= 3;
+    const skipT = Boolean(state.skipTribulationAnim);
+    const hasRescue = !skipT && (state.tribFailStreak || 0) >= 3;
     const qtePct = hasRescue ? `${(getTribulationQteConfig(pend.toRealmIdx, state.tribFailStreak).maxBonus * 100).toFixed(1)}%` : '';
-    DOM.btTopBtn.textContent = hasRescue ? `🔥 逆天抗劫飞升 (${pctStr}+${qtePct})` : `${pend.icon} ${pend.btnLabel} (${pctStr})`;
+    DOM.btTopBtn.textContent = hasRescue
+      ? `🔥 逆天抗劫飞升 (${pctStr}+${qtePct})`
+      : (skipT ? `${pend.icon} 硬闯飞升 (${pctStr})` : `${pend.icon} ${pend.btnLabel} (${pctStr})`);
     DOM.btTopBtn.className = 'px-3.5 sm:px-5 py-2 rounded-xl font-black text-xs sm:text-sm tracking-wide transition shrink-0 bg-gradient-to-r from-fuchsia-500 via-amber-400 to-fuchsia-500 text-slate-950 border border-amber-200 breakthrough-ready-pulse';
     DOM.btCardText.textContent = hasRescue
       ? `🔥 连败${state.tribFailStreak}次触发！点击开启10秒狂点抗劫「${tribName}」(最高+${qtePct})`
-      : `渡「${tribName}」${pend.btnLabel} · 成功率 ${pctStr}`;
+      : (skipT
+        ? `⚡ 直接硬闯「${tribName}」${pend.btnLabel}（无狂点）· 成功率 ${pctStr}`
+        : `渡「${tribName}」${pend.btnLabel} · 成功率 ${pctStr}`);
     DOM.dockBreakBtn.className = 'col-span-5 min-h-[48px] py-2 px-2 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1 breakthrough-ready-pulse';
   } else if (readyBreak) {
     const isNextMajor = state.subIdx === 3;
     const isThunder = isNextMajor && (state.realmIdx + 1) >= 4;
     const pctStr = `${(getBreakthroughChance() * 100).toFixed(1)}%`;
-    const hasRescue = isThunder && (state.tribFailStreak || 0) >= 3;
+    const skipT = Boolean(state.skipTribulationAnim);
+    const hasRescue = isThunder && !skipT && (state.tribFailStreak || 0) >= 3;
     const qtePct = hasRescue ? `${(getTribulationQteConfig(state.realmIdx + 1, state.tribFailStreak).maxBonus * 100).toFixed(1)}%` : '';
     const minorBonus = !isNextMajor ? getMinorBreakthroughFailBonus() : 0;
     const minorBonusTag = minorBonus > 0 ? ` · 感悟+${(minorBonus * 100).toFixed(1)}%` : '';
     DOM.btTopBtn.textContent = hasRescue
       ? `🔥 逆天抗劫 (${pctStr}+${qtePct})`
-      : (isThunder ? `🌩️ 渡雷劫 (${pctStr})` : (isNextMajor ? `🌟 突破大境 (${pctStr})` : `⚡ 突破 (${pctStr}${minorBonus > 0 ? '✨' : ''})`));
+      : (isThunder ? (skipT ? `⚡ 硬闯雷劫 (${pctStr})` : `🌩️ 渡雷劫 (${pctStr})`) : (isNextMajor ? `🌟 突破大境 (${pctStr})` : `⚡ 突破 (${pctStr}${minorBonus > 0 ? '✨' : ''})`));
     DOM.btTopBtn.className = 'px-3.5 sm:px-5 py-2 rounded-xl font-black text-xs sm:text-sm tracking-wide transition shrink-0 bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 text-slate-950 border border-amber-200 breakthrough-ready-pulse';
     DOM.btCardText.textContent = hasRescue
       ? `🔥 连败${state.tribFailStreak}次触发！点击开启10秒狂点抗劫「${getTribulationName(state.realmIdx + 1)}」(最高+${qtePct})`
       : (isThunder
-        ? `渡「${getTribulationName(state.realmIdx + 1)}」· 成功率 ${pctStr}`
+        ? (skipT ? `⚡ 直接硬闯「${getTribulationName(state.realmIdx + 1)}」（无狂点）· 成功率 ${pctStr}` : `渡「${getTribulationName(state.realmIdx + 1)}」· 成功率 ${pctStr}`)
         : (isNextMajor
           ? `冲击「${getRealmByIdx(state.realmIdx + 1).name}」· 成功率 ${pctStr}`
           : `突破至「${getNextRealmLabel()}」· 成功率 ${pctStr}${minorBonusTag}`));
@@ -1559,6 +1566,17 @@ function flushHUD() {
       DOM.thunderArrayBtn.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="text-xs sm:text-sm font-black text-purple-100">⚡ 渡劫避雷阵：已关闭</span><span class="px-2 py-0.5 rounded-full bg-purple-500/25 border border-purple-400/50 text-purple-200 text-[10px] font-mono font-bold">失败耗 ${fmt(taCost)} (${taRatioPct}%)</span></div><div class="text-[11px] text-slate-300 mt-1">点击开启：渡劫失败损耗减80% / 成功不收费且额外 +20% 修为（可倒欠）</div>`;
       DOM.thunderArrayBtn.className = 'col-span-2 py-3 px-3.5 rounded-2xl bg-gradient-to-r from-purple-950/75 via-xian-850 to-indigo-950/75 hover:brightness-115 border-2 border-purple-400/60 text-purple-100 text-left transition active:scale-[0.98] shadow-[0_0_14px_rgba(168,85,247,0.22)]';
     }
+  }
+
+  const skipTribOn = Boolean(state.skipTribulationAnim);
+  if (textCache.skipTrib !== skipTribOn && DOM.skipTribBtn) {
+    textCache.skipTrib = skipTribOn;
+    DOM.skipTribBtn.textContent = skipTribOn
+      ? '⚡ 雷劫画面：已关闭（无狂点 · 直接硬闯）'
+      : '🌩️ 雷劫画面：开启（连败3次可狂点）';
+    DOM.skipTribBtn.className = skipTribOn
+      ? 'col-span-2 py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[11px] font-extrabold transition active:scale-[0.98]'
+      : 'col-span-2 py-2 px-3 rounded-xl bg-xian-850 hover:bg-xian-800 border border-slate-700 text-slate-300 text-[11px] font-bold transition active:scale-[0.98]';
   }
 
   setText('chestCnt', DOM.chestCnt, fmt(state.chests));
@@ -4106,3 +4124,19 @@ function showThunderTribulationPopout({ tribName, baseChance, targetRealmIdx = n
     rafId = requestAnimationFrame(loopQte);
   }
 }
+
+DOM.skipTribBtn?.addEventListener('click', () => {
+  state.skipTribulationAnim = !state.skipTribulationAnim;
+  if (state.skipTribulationAnim && Array.isArray(tribulationCgQueue) && tribulationCgQueue.length > 0) {
+    tribulationCgQueue.length = 0;
+  }
+  showToast(
+    state.skipTribulationAnim
+      ? '⚡ 已关闭雷劫画面：大境界渡劫与飞升将跳过动画及狂点，直接硬闯！'
+      : '🌩️ 已开启雷劫画面：渡劫将展示天雷特效，连败3次可狂点抗劫。',
+    state.skipTribulationAnim ? 'amber' : 'cyan'
+  );
+  saveGame(false);
+  hudDirty = true;
+  flushHUD();
+});

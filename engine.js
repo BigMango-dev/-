@@ -524,6 +524,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
   const targetRealmIdx = isNextMajor ? (state.realmIdx + 1) : state.realmIdx;
   const isThunderTrib = isNextMajor && targetRealmIdx >= 4;
   const tribName = isThunderTrib ? getTribulationName(targetRealmIdx) : null;
+  const skipTrib = isThunderTrib && Boolean(state.skipTribulationAnim);
 
   const finalizeBreakthrough = (bonusChance = 0, fromPopout = false) => {
     const chance = Math.min(1.0, baseChance + bonusChance);
@@ -584,7 +585,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
       ];
 
       if (!silent) {
-        if (!isAuto && !fromPopout) {
+        if (!isAuto && !fromPopout && !skipTrib) {
           playBreakthroughSound('fail');
           showBreakthroughAnimation({
             type: 'fail',
@@ -594,6 +595,9 @@ function attemptBreakthrough(isAuto = false, silent = false) {
             subtitle: rescueHint,
             rewards: failRewards
           });
+        } else if (skipTrib) {
+          playBreakthroughSound('fail');
+          showToast(`⚡ 硬闯「${tribName}」失败（${(chance * 100).toFixed(1)}%），修为 -${fmt(lostQi)}`, 'rose');
         } else if (isAuto) {
           showToast(isThunderTrib
             ? `🌩️ 自动渡「${tribName}」失败 (${streakNow}/3)，灵气溃散 -${fmt(lostQi)}`
@@ -686,7 +690,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
         rewards.push(`♾️ 无尽升阶 · 第 ${r.ascStep} 阶`);
       }
 
-      if ((!isAuto || isMajor) && !fromPopout) {
+      if ((!isAuto || isMajor) && !fromPopout && !skipTrib) {
         playBreakthroughSound(isMajor ? 'major' : 'minor');
         showBreakthroughAnimation({
           type: isMajor ? 'major' : 'minor',
@@ -699,6 +703,9 @@ function attemptBreakthrough(isAuto = false, silent = false) {
           subtitle: r.desc,
           rewards
         });
+      } else if (skipTrib) {
+        playBreakthroughSound('major');
+        showToast(`🌟 硬闯「${tribName}」成功！踏入 ${fullRealmName} (+${fmt(jadeReward)}💎)`, 'amber');
       } else if (!fromPopout) {
         showToast(`⚡ 自动破境成功：${fullRealmName} (+${fmt(jadeReward)}💎)`, 'amber');
       }
@@ -723,7 +730,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
   // 自动破境遇到雷劫（前台）：
   // 1) 若已连续失败满 3 次，弹出 10 秒狂点抗劫选项（不按则 10 秒后自动按原几率结算并默默关闭，不中断挂机）
   // 2) 未满 3 次，立即结算数值让修为继续正常增长，并将雷电 CG 加入队列依次弹出、手动点按钮关闭
-  if (isThunderTrib && isAuto && !silent && typeof enqueueAutoTribulationCG === 'function') {
+  if (isThunderTrib && !skipTrib && isAuto && !silent && typeof enqueueAutoTribulationCG === 'function') {
     if ((state.tribFailStreak || 0) >= 3) {
       tribulationInProgress = true;
       enqueueAutoTribulationCG({
@@ -757,7 +764,7 @@ function attemptBreakthrough(isAuto = false, silent = false) {
   }
 
   // 手动点击渡雷劫时弹出全屏雷电Pop-Out（连续失败满3次自动变为10秒狂点抗劫）
-  if (isThunderTrib && !isAuto && !silent && typeof showThunderTribulationPopout === 'function') {
+  if (isThunderTrib && !skipTrib && !isAuto && !silent && typeof showThunderTribulationPopout === 'function') {
     tribulationInProgress = true;
     showThunderTribulationPopout({
       tribName,
@@ -790,6 +797,7 @@ function attemptAscension(isAuto = false, silent = false) {
   const beforeRealmIdx = state.realmIdx;
   const beforeSubIdx = state.subIdx;
   const tribName = getTribulationName(stage.toRealmIdx);
+  const skipTrib = Boolean(state.skipTribulationAnim);
 
   const finalizeAscension = (bonusChance = 0, fromPopout = false) => {
     const chance = Math.min(1.0, baseChance + bonusChance);
@@ -834,7 +842,7 @@ function attemptAscension(isAuto = false, silent = false) {
         `连续失败：${streakNow}/3`
       ];
       if (!silent) {
-        if (!isAuto && !fromPopout) {
+        if (!isAuto && !fromPopout && !skipTrib) {
           playBreakthroughSound('fail');
           showBreakthroughAnimation({
             type: 'fail',
@@ -844,6 +852,9 @@ function attemptAscension(isAuto = false, silent = false) {
             subtitle: rescueHint,
             rewards: failRewards
           });
+        } else if (skipTrib) {
+          playBreakthroughSound('fail');
+          showToast(`⚡ 硬闯「${tribName}」失败（${(chance * 100).toFixed(1)}%），修为 -${fmt(lostQi)}`, 'rose');
         } else if (isAuto) {
           showToast(`🌩️ 自动渡「${tribName}」失败 (${streakNow}/3)，灵气溃散 -${fmt(lostQi)}`, 'rose');
         }
@@ -909,7 +920,7 @@ function attemptAscension(isAuto = false, silent = false) {
       rewards.push(`⏳ 新境威压 · 吐纳重置为 ${getCooldownSeconds().toFixed(2)}s`);
 
       const newRealmName = getRealmByIdx(stage.toRealmIdx).name;
-      if (!fromPopout) {
+      if (!fromPopout && !skipTrib) {
         showBreakthroughAnimation({
           type: 'ascend',
           kicker: `🌩️ 成功渡过「${tribName}」 · ${stage.eventTitle}`,
@@ -919,6 +930,8 @@ function attemptAscension(isAuto = false, silent = false) {
           subtitle: stage.subtitle,
           rewards
         });
+      } else if (skipTrib) {
+        showToast(`${stage.icon} 硬闯飞升成功！踏入 ${newRealmName} · 初期 (+${fmt(jadeReward)}💎)`, 'fuchsia');
       }
 
       addLog(
@@ -936,7 +949,7 @@ function attemptAscension(isAuto = false, silent = false) {
     return true;
   };
 
-  if (isAuto && !silent && typeof enqueueAutoTribulationCG === 'function') {
+  if (!skipTrib && isAuto && !silent && typeof enqueueAutoTribulationCG === 'function') {
     if ((state.tribFailStreak || 0) >= 3) {
       tribulationInProgress = true;
       enqueueAutoTribulationCG({
@@ -969,7 +982,7 @@ function attemptAscension(isAuto = false, silent = false) {
     return Boolean(res && res.success);
   }
 
-  if (!isAuto && !silent && typeof showThunderTribulationPopout === 'function') {
+  if (!skipTrib && !isAuto && !silent && typeof showThunderTribulationPopout === 'function') {
     tribulationInProgress = true;
     showThunderTribulationPopout({
       tribName,
