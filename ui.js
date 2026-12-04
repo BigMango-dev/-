@@ -1575,8 +1575,8 @@ function flushHUD() {
       ? '⚡ 雷劫画面：已关闭（无狂点 · 直接硬闯）'
       : '🌩️ 雷劫画面：开启（连败3次可狂点）';
     DOM.skipTribBtn.className = skipTribOn
-      ? 'col-span-2 py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[11px] font-extrabold transition active:scale-[0.98]'
-      : 'col-span-2 py-2 px-3 rounded-xl bg-xian-850 hover:bg-xian-800 border border-slate-700 text-slate-300 text-[11px] font-bold transition active:scale-[0.98]';
+      ? 'w-full py-2.5 px-3 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-extrabold transition active:scale-[0.98]'
+      : 'w-full py-2.5 px-3 rounded-xl bg-xian-850 hover:bg-xian-800 border border-slate-700 text-slate-200 text-xs font-bold transition active:scale-[0.98]';
   }
 
   setText('chestCnt', DOM.chestCnt, fmt(state.chests));
